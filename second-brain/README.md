@@ -26,6 +26,7 @@
 | [17-usability-walkthrough.md](17-usability-walkthrough.md) | 三身份逐屏走查结果与问题优先级 | 当前验证记录 |
 | [18-competition-application-draft.md](18-competition-application-draft.md) | 比赛报名字段、项目概述与计划书初稿 | 申报准备记录 |
 | [19-data-contract.md](19-data-contract.md) | 跨页面对象、教程步骤、改进差异、外部草稿与个人记录的数据契约 | 数据基准 |
+| [20-release-and-commercialization.md](20-release-and-commercialization.md) | 本地 App 首发、一次性买断、可选 AI 与低维护支持边界 | 发布基线 |
 | [../prototypes/p01-eating-path/README.md](../prototypes/p01-eating-path/README.md) | P-01 最短吃饭路径可操作原型 | 待用户评审 |
 | [../PRD-food-cook.md](../PRD-food-cook.md) | 综合产品需求草案 | 当前主文档 |
 | [../UBIQUITOUS_LANGUAGE.md](../UBIQUITOUS_LANGUAGE.md) | 领域统一语言 | 术语基准 |
@@ -45,3 +46,4 @@
 3. 每个需求尽量关联一个用户结果和一个验证方法。
 4. 新功能如果改变“吃饭、改良、教程”三种模式的边界，必须更新体验流程。
 5. 任何 AI 能力都要写清楚输入证据、输出范围和不能做什么。
+6. 发布、收费、账号、隐私和支持边界发生变化时，先更新 20 号发布基线，再同步决策、路线图和验证清单。
