@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food-Cook · 本地数据</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #27231f;
+      --muted: #766f67;
+      --paper: #f4f0e9;
+      --panel: #fffdf9;
+      --line: #dcd4c8;
+      --accent: #c94f36;
+      --accent-soft: #f6ded7;
+      --good: #4d8d5b;
+      --good-soft: #e8f1e5;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--paper); }
+    button, input { font: inherit; }
+    button, a { cursor: pointer; }
+    button:focus-visible, a:focus-visible { outline: 3px solid rgba(201,79,54,.3); outline-offset: 2px; }
+    .app { width: min(100%, 560px); min-height: 100vh; margin: 0 auto; background: var(--panel); box-shadow: 0 18px 50px rgba(61,47,35,.12); }
+    header { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+    header a { color: var(--ink); font-weight: 800; text-decoration: none; }
+    header span { color: var(--muted); font-size: 12px; }
+    main { display: grid; gap: 22px; padding: 34px 24px 48px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(30px, 8vw, 44px); line-height: 1.05; letter-spacing: -.05em; }
+    h2 { margin: 0; font-size: 17px; }
+    p { margin: 0; color: var(--muted); line-height: 1.55; }
+    .intro { display: grid; gap: 10px; }
+    .notice { padding: 12px 13px; border-left: 3px solid var(--good); color: #3d5c3d; background: var(--good-soft); font-size: 13px; line-height: 1.5; }
+    .card { display: grid; gap: 17px; padding: 18px; border: 1px solid var(--line); border-radius: 14px; background: #fffaf5; }
+    .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .summary-item { display: grid; gap: 4px; min-width: 0; padding: 10px; border-radius: 10px; background: white; }
+    .summary-item strong { font-size: 24px; line-height: 1; }
+    .summary-item span { color: var(--muted); font-size: 11px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    button { min-height: 42px; padding: 0 15px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; font-weight: 700; }
+    button.primary { border-color: var(--accent); color: white; background: var(--accent); }
+    button.secondary { color: var(--accent); border-color: #e0aa9c; background: var(--accent-soft); }
+    input[type="file"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+    .status { min-height: 22px; color: var(--muted); font-size: 13px; }
+    .status[data-kind="success"] { color: #3d7046; }
+    .status[data-kind="error"] { color: #a33d2c; }
+    details { border-top: 1px solid var(--line); padding-top: 14px; color: var(--muted); font-size: 12px; }
+    summary { cursor: pointer; color: var(--ink); font-weight: 700; }
+    code { padding: 1px 4px; border-radius: 4px; background: #eee8df; }
+    .back { color: var(--muted); font-size: 13px; text-decoration: none; }
+    @media (max-width: 520px) {
+      .app { box-shadow: none; }
+      header { padding: 0 20px; }
+      main { padding: 30px 20px 42px; }
+      .card { padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header><a href="../../p01-eating-path/index.html">Food-Cook</a><span>本地数据</span></header>
+    <main>
+      <section class="intro">
+        <span class="eyebrow">设置 · 数据</span>
+        <h1>数据在你手里</h1>
+        <p>菜品草稿、教程草稿和个人记录只保存在这台设备。换机或重装前，先导出一份备份。</p>
+      </section>
+      <div class="notice">备份文件只在你选择的位置生成，不会上传到 Food-Cook。API Key、登录态和跨页面临时进度不会被导出。</div>
+      <section class="card" aria-labelledby="backup-title">
+        <div class="card-head"><h2 id="backup-title">本地备份</h2><span class="eyebrow">离线可用</span></div>
+        <div class="summary" id="summary" aria-live="polite"></div>
+        <div class="actions">
+          <button class="primary" type="button" id="export-button">导出本地数据</button>
+          <button class="secondary" type="button" id="import-button">导入备份文件</button>
+          <input id="import-input" type="file" accept="application/json,.json">
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <details>
+          <summary>导入规则</summary>
+          <p style="margin-top:9px">导入会与本机数据合并：同一条记录保留较新的版本，新的教程草稿按草稿时间更新；不会静默删除本机已有数据。当前备份格式为 <code>food-cook-local-backup v1</code>。</p>
+        </details>
+      </section>
+      <a class="back" href="../../p01-eating-path/index.html">返回吃饭路径</a>
+    </main>
+  </div>
+  <script src="../data-contract.js"></script>
+  <script src="../local-backup.js"></script>
+  <script>
+    const backup = window.FoodCookLocalBackup;
+    const summary = document.getElementById('summary');
+    const status = document.getElementById('status');
+    const importInput = document.getElementById('import-input');
+
+    function entryCounts() {
+      const counts = { recipe: 0, tutorial: 0, personal: 0 };
+      backup.collect().entries.forEach(entry => {
+        if (entry.key === 'food-cook:recipe-drafts') counts.recipe = Array.isArray(entry.value) ? entry.value.length : (entry.value?.records?.length || 0);
+        if (entry.key === 'food-cook:personal-records') counts.personal = Array.isArray(entry.value) ? entry.value.length : (entry.value?.records?.length || 0);
+        if (entry.key.startsWith('food-cook:p03:draft:')) counts.tutorial += 1;
+      });
+      return counts;
+    }
+
+    function renderSummary() {
+      const counts = entryCounts();
+      summary.innerHTML = `<div class="summary-item"><strong>${counts.recipe}</strong><span>菜品草稿</span></div><div class="summary-item"><strong>${counts.tutorial}</strong><span>教程草稿</span></div><div class="summary-item"><strong>${counts.personal}</strong><span>个人记录</span></div>`;
+    }
+
+    function setStatus(message, kind = '') {
+      status.textContent = message;
+      status.dataset.kind = kind;
+    }
+
+    document.getElementById('export-button').addEventListener('click', () => {
+      const result = backup.download();
+      const total = result.entries.length;
+      setStatus(total ? `已导出 ${total} 组本地数据，请妥善保存文件。` : '已导出空备份；当前还没有可迁移的本地数据。', 'success');
+    });
+
+    document.getElementById('import-button').addEventListener('click', () => importInput.click());
+    importInput.addEventListener('change', async () => {
+      const file = importInput.files?.[0];
+      importInput.value = '';
+      if (!file) return;
+      try {
+        const result = backup.importBackup(await file.text());
+        if (!result.ok && !result.imported) throw new Error(result.message || '备份文件无法导入。');
+        const skipped = result.skipped ? `，跳过 ${result.skipped} 项不支持的数据` : '';
+        setStatus(`已导入 ${result.imported} 组数据${skipped}。本机原有数据已保留。`, result.ok ? 'success' : 'error');
+        renderSummary();
+      } catch (error) {
+        setStatus(error.message || '备份文件无法导入。', 'error');
+      }
+    });
+
+    window.addEventListener('storage', renderSummary);
+    renderSummary();
+  </script>
+</body>
+</html>

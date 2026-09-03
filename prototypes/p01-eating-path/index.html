@@ -83,6 +83,9 @@
     }
     .spread { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
     .row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .data-tools { justify-content: flex-end; margin-top: 2px; }
+    .data-tools a { color: var(--muted); font-size: 12px; text-decoration: none; }
+    .data-tools a:hover { color: var(--accent); text-decoration: underline; }
     .stack { display: grid; gap: 10px; }
     .muted { color: var(--muted); }
     .small { font-size: 13px; }
@@ -927,7 +930,8 @@
             <div class="intent-meta"><strong>浏览广场</strong><span class="tag">后续入口</span></div>
             <span class="small">查看成品、料理版本和别人公开的改良。</span>
           </div>
-        </div>`;
+        </div>
+        <div class="row data-tools"><a href="../shared/data-management/index.html">本地数据与备份&nbsp;→</a></div>`;
       if (state.screen === 'S10') return `
         <span class="eyebrow">S10 · 食材输入</span><h1>你手边有什么？</h1>
          <p class="muted">先确认已有食材，可以输入、语音，或拍照/上传后确认识别结果。</p>

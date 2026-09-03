@@ -1,6 +1,6 @@
 # Food-Cook 正式数据契约 v1
 
-> 状态：原型、本地服务端 DTO 校验与 SQLite 持久化已接入；账号、权限、云同步和生产数据库尚未实现。  
+> 状态：原型、本地服务端 DTO 校验、SQLite 持久化和本地备份适配器已接入；账号、权限、云同步和生产数据库尚未实现。
 > 版本：`schemaVersion = 1`  
 > 目的：让 P-01、P-02、P-03 和共用烹饪层在跨页面、跨设备和后续 API 接入时使用同一套领域数据，而不是靠页面文案互相猜测。
 
@@ -188,6 +188,30 @@ PersonalMealRecord       吃饭完成后的个人记录，与教程/版本生命
 
 当前共用烹饪页把旧的本机数组读成统一结构，并以 `{schemaVersion, records[]}` 保存，最多保留 100 条。日期、早/午/晚饭和菜名是记录主字段；照片可选。账号同步、冲突策略和媒体对象存储暂不在本轮契约内。
 
+## 7.1 本地备份 envelope
+
+原型使用 [`prototypes/shared/local-backup.js`](../prototypes/shared/local-backup.js) 和独立的本地数据页提供设备迁移入口。备份只收集以下持久化 key：
+
+- `food-cook:recipe-drafts`：外部菜品草稿列表。
+- `food-cook:personal-records`：个人用餐记录（导入时合并并保留较新的同条记录）。
+- `food-cook:p03:draft:*`：按料理名称分组的教程草稿。
+- `food-cook:voice-preference`：本机语音偏好，不影响领域数据。
+
+导出的格式为：
+
+```json
+{
+  "format": "food-cook-local-backup",
+  "version": 1,
+  "schemaVersion": 1,
+  "app": "Food-Cook",
+  "exportedAt": "2026-09-03T00:00:00.000Z",
+  "entries": [{ "key": "food-cook:personal-records", "value": { "records": [] } }]
+}
+```
+
+导入默认采用合并策略，不删除本机数据；会拒绝非 Food-Cook 格式、未知版本和不支持的 key。会话回传、URL 参数、API Key 和其他站点存储不进入备份。正式 App 仍需补充加密/敏感媒体策略、版本迁移和真机重装验证。
+
 ## 8. 校验不变量
 
 1. 所有实体带 `schemaVersion`；升级必须提供迁移函数，不能直接覆盖旧数据。
@@ -207,6 +231,7 @@ PersonalMealRecord       吃饭完成后的个人记录，与教程/版本生命
 | P-03 → P-02 | 回传 `objects`、规范化 `steps`、`improvementDiffs` 和完整 `tutorialDraft`；P-02 兼容旧 `objectLabels` |
 | P-01 外部草稿 | 保存时写入来源和 `confirmationRequired`，加载同时兼容旧数组 |
 | 共用烹饪 → 个人记录 | 读取旧数组或新 envelope，保存为版本化 `{records[]}` |
+| 本地数据管理页 | `local-backup.js` 以 `food-cook-local-backup v1` 导出/合并导入持久化 key |
 | 服务端 DTO 边界 | `POST /api/contract/validate` 接收 `{entity, data}`，只规范化/校验，不写入数据库 |
 | 服务端本地持久化 | SQLite 原型仓储接收教程草稿、外部菜谱草稿和个人记录，先过 DTO 校验再写入 `tmp/food-cook.sqlite3` |
 
