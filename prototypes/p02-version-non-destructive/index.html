@@ -1,0 +1,749 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food-Cook P-02 版本不覆盖原型</title>
+  <!-- P-02 question: can a user create and test a recipe branch without changing the parent version? -->
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #27231f;
+      --muted: #766f67;
+      --paper: #f7f4ee;
+      --panel: #fffdf9;
+      --line: #dcd4c8;
+      --accent: #c94f36;
+      --accent-soft: #f6ded7;
+      --green: #506f4b;
+      --green-soft: #e5eee1;
+      font-family: "Avenir Next", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 28px 28px 70px; color: var(--ink); background: var(--paper); }
+    body:not(.debug-mode) .debug-only, body:not(.debug-mode) .state-inspector { display: none !important; }
+    .debug-mode { padding-right: 300px; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid rgba(201, 79, 54, .32); outline-offset: 2px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { font-size: clamp(30px, 5vw, 48px); line-height: 1.05; letter-spacing: -.04em; }
+    h2 { font-size: 25px; line-height: 1.15; letter-spacing: -.025em; }
+    h3 { font-size: 18px; }
+    .prototype-banner { max-width: 480px; margin: 0 auto 14px; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .prototype-banner strong { color: var(--accent); }
+    .app-frame { position: relative; width: min(100%, 480px); min-height: 720px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); box-shadow: 0 18px 60px rgba(61, 47, 35, .12); }
+    .app-header { padding: 22px 26px 16px; border-bottom: 1px solid var(--line); }
+    .content { min-height: 570px; display: flex; flex-direction: column; padding: 34px 30px; }
+    .content-main { display: grid; gap: 14px; min-width: 0; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 28px; }
+    .spread { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .row { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .stack { display: grid; gap: 10px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 13px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 780; letter-spacing: .08em; text-transform: uppercase; }
+    .progress { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 14px; }
+    .progress span { height: 4px; border-radius: 9px; background: #e7e0d7; }
+    .progress span.on { background: var(--accent); }
+    .primary, .secondary, .ghost, .choice, .status-choice, .permission-choice { border: 1px solid var(--line); border-radius: 12px; transition: transform .15s ease, border-color .15s ease, background .15s ease; }
+    .primary, .secondary, .ghost { min-height: 46px; padding: 0 18px; font-weight: 720; }
+    .primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .secondary { color: var(--ink); background: white; }
+    .ghost { border-color: transparent; color: var(--muted); background: transparent; }
+    .primary:disabled { cursor: not-allowed; opacity: .42; }
+    .choice, .status-choice, .permission-choice { width: 100%; padding: 16px; text-align: left; color: var(--ink); background: white; }
+    .choice:hover, .status-choice:hover, .permission-choice:hover, .secondary:hover, .primary:hover { transform: translateY(-1px); }
+    .choice.selected, .status-choice.selected, .permission-choice.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .choice strong, .status-choice strong, .permission-choice strong { display: block; margin-bottom: 4px; }
+    .choice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .intent-grid { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; min-height: 430px; }
+    .intent-choice { display: flex; flex-direction: column; justify-content: space-between; width: 100%; min-height: 200px; padding: 24px; border: 1px solid var(--line); border-radius: 16px; text-align: left; color: var(--ink); background: white; }
+    .intent-choice strong { display: block; max-width: 12ch; font-size: clamp(28px, 7vw, 42px); line-height: 1.08; letter-spacing: -.04em; }
+    .intent-choice:hover { transform: translateY(-1px); border-color: var(--accent); background: var(--accent-soft); }
+    .branch-grid { display: grid; gap: 10px; }
+    .branch-choice { min-height: 82px; }
+    .recent-row { width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: #fffaf5; text-align: left; }
+    .recent-row:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .search-row { display: flex; gap: 8px; }
+    .search-row input { min-width: 0; flex: 1; padding: 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; }
+    .search-submit { display: grid; place-items: center; flex: 0 0 40px; width: 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; }
+    .search-submit:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .search-icon, .mic-icon { display: block; width: 17px; height: 17px; pointer-events: none; }
+    .voice-button { display: grid; place-items: center; flex: 0 0 40px; min-height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: white; font-size: 17px; }
+    .voice-button:hover, .voice-button.listening { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .voice-control { display: flex; align-items: stretch; gap: 6px; }
+    .voice-control input, .voice-control textarea { min-width: 0; flex: 1; }
+    .recipe-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 280px; overflow: auto; }
+    .recipe-card { min-height: 100px; }
+    .flow-editor { display: grid; gap: 15px; min-width: 0; margin-top: 5px; }
+    .flow-hero { display: grid; gap: 10px; }
+    .flow-hero h1 { margin-bottom: 0; }
+    .flow-intro { max-width: 34ch; margin: 0; line-height: 1.55; }
+    .flow-context { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; color: var(--muted); font-size: 12px; }
+   .flow-context-tag { padding: 5px 9px; border: 1px solid #c7ddc2; border-radius: 999px; color: #3f6740; background: var(--green-soft); font-weight: 700; }
+    .flow-handoff-note { margin: 0; padding: 10px 12px; border-left: 3px solid var(--green); color: #4a5b45; background: #f2f7f0; line-height: 1.45; }
+    .flow-help { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border: 1px solid #d5e3d1; border-radius: 11px; color: #4a5b45; background: #f2f7f0; line-height: 1.45; }
+    .flow-help p { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+    .flow-help-icon { display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; color: white; background: var(--green); font-size: 11px; font-weight: 800; }
+    .flow-toolbar { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .flow-heading { display: grid; gap: 3px; }
+    .flow-heading strong { font-size: 20px; letter-spacing: -.02em; }
+    .flow-heading .small { color: var(--muted); }
+    .flow-heading-label { color: var(--muted); font-size: 12px; }
+    .flow-toolbar-actions { display: flex; align-items: center; gap: 8px; }
+    .flow-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+    .flow-reset { min-height: 32px; padding: 0 10px; border-radius: 9px; font-size: 12px; }
+    .flow-list { display: grid; gap: 0; min-width: 0; }
+    .flow-sequence { display: grid; gap: 0; min-width: 0; }
+    .flow-sequence-item { display: grid; grid-template-columns: 29px minmax(0, 1fr); column-gap: 10px; align-items: stretch; min-width: 0; }
+    .flow-sequence-rail { position: relative; display: flex; justify-content: center; }
+    .flow-sequence-rail::before { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: #e6dfd6; }
+    .flow-sequence-item:first-child .flow-sequence-rail::before { top: 14px; }
+    .flow-sequence-item:last-child .flow-sequence-rail::before { bottom: 14px; }
+    .step-order { z-index: 1; display: grid; place-items: center; width: 29px; height: 29px; margin-top: 12px; border: 3px solid var(--panel); border-radius: 50%; color: white; background: var(--accent); font-size: 12px; font-weight: 800; }
+    .flow-step { position: relative; width: 100%; min-width: 0; min-height: 79px; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: white; box-shadow: 0 4px 10px rgba(61, 47, 35, .045); cursor: grab; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease; }
+    .flow-step:hover { transform: translateY(-1px); }
+    .flow-step.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 7px 16px rgba(61, 47, 35, .08); }
+    .flow-step.dragging { cursor: grabbing; opacity: .45; }
+    .flow-step.drop-target { border-color: var(--green); background: var(--green-soft); }
+    .flow-step-select { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; width: 100%; min-height: 79px; padding: 14px; border: 0; border-radius: 13px; color: var(--ink); background: transparent; text-align: left; }
+    .flow-step-select:hover { background: #fffaf5; }
+    .flow-step-copy { display: block; min-width: 0; }
+    .flow-step-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .flow-step-title-row strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
+    .flow-step-select > .small { min-width: 0; text-align: right; white-space: nowrap; }
+    .flow-step-detail, .flow-step-target { display: block; margin-top: 5px; color: var(--muted); font-size: 13px; line-height: 1.4; }
+    .flow-step-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .flow-step-target { color: #5a7655; }
+    .flow-drag-handle { flex: 0 0 auto; color: #a69c91; font-size: 18px; letter-spacing: -.15em; line-height: 1; }
+    .flow-step-options { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 14px 14px; border-top: 1px solid #eee7de; }
+    .flow-step-options .secondary, .flow-step-options .danger { min-height: 36px; padding: 0 12px; border-radius: 9px; font-size: 13px; }
+    .flow-step-options .move-step { color: var(--muted); background: #fffaf5; }
+    .flow-step-options button:disabled { cursor: not-allowed; opacity: .38; }
+    .flow-gap { position: relative; display: flex; align-items: center; justify-content: center; min-height: 32px; margin-left: 39px; }
+    .flow-gap::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: #e6dfd6; }
+    .flow-gap.open { z-index: 30; }
+    .flow-insert-button { z-index: 1; display: inline-flex; align-items: center; gap: 4px; min-height: 24px; padding: 0 9px; border: 1px dashed #c9c0b5; border-radius: 999px; color: var(--muted); background: var(--panel); font-size: 12px; }
+    .flow-insert-button:hover, .flow-insert-button.open { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .flow-insert-button strong { font-size: 15px; font-weight: 500; line-height: 1; }
+    .confirm-insert { position: absolute; top: calc(100% - 1px); left: 50%; z-index: 40; transform: translateX(-50%); min-height: 32px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 9px; color: var(--accent); background: white; font-size: 12px; font-weight: 760; white-space: nowrap; box-shadow: 0 4px 12px rgba(61, 47, 35, .12); }
+    .confirm-insert:hover { color: white; background: var(--accent); }
+    .flow-readiness { display: flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: #fffaf5; font-size: 12px; }
+    .flow-readiness-dot { width: 8px; height: 8px; border-radius: 50%; background: #c5bdb3; }
+    .flow-readiness-dot.ready { background: var(--green); }
+    .step-preset-hint { display: grid; gap: 8px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; background: #fffaf5; }
+    .preset-row { display: flex; gap: 7px; flex-wrap: wrap; }
+    .preset-chip { min-height: 34px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font-size: 13px; }
+    .preset-chip:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .step-edit-panel { display: grid; gap: 8px; padding: 0 14px 14px; }
+    .step-edit-panel label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+    .step-edit-panel input, .step-edit-panel textarea { width: 100%; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: #fffdf9; font-size: 14px; }
+    .step-edit-panel textarea { min-height: 66px; }
+    .danger { min-height: 46px; padding: 0 18px; border: 1px solid #9e2e21; border-radius: 12px; color: #9e2e21; background: #fff3ef; font-weight: 780; }
+    .danger:hover { transform: translateY(-1px); background: #f8ddd6; }
+    .empty-flow { padding: 18px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); text-align: center; }
+    .empty-flow button { margin-top: 10px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font-size: 13px; }
+    .target-box { padding: 18px; border-left: 4px solid var(--green); background: #eef3eb; }
+    .target-box p { margin-bottom: 0; }
+    .diff-box { padding: 16px; border-left: 4px solid var(--accent); background: #fff1eb; }
+    .diff-box p { margin-bottom: 6px; }
+    textarea { width: 100%; min-height: 108px; resize: vertical; padding: 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; line-height: 1.55; }
+    .step-number { color: var(--accent); font-size: 13px; font-weight: 800; }
+    .step-card { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .version-chain { display: grid; gap: 8px; }
+    .version-card { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .version-card.parent { color: var(--muted); }
+    .version-card.branch { border-color: var(--green); background: var(--green-soft); }
+    .arrow { text-align: center; color: var(--muted); }
+    .state-inspector { position: fixed; top: 28px; right: 22px; z-index: 50; width: 255px; max-height: calc(100vh - 60px); overflow: auto; border: 1px solid #27231f; border-radius: 12px; color: #f7f4ee; background: #27231f; box-shadow: 0 12px 34px rgba(0,0,0,.2); }
+    .debug-mode .prototype-banner { display: block; }
+    .state-inspector summary { cursor: pointer; padding: 12px 14px; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+    .state-inspector pre { margin: 0; padding: 0 14px 14px; white-space: pre-wrap; word-break: break-word; color: #d9d2c8; font: 11px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    @media (max-width: 860px) { body { padding: 18px 18px 80px; } .debug-mode { padding-right: 18px; } .state-inspector { position: static; width: min(100%, 480px); max-height: none; margin: 18px auto 0; } }
+    @media (max-width: 520px) { body { padding: 0 0 60px; background: var(--panel); } .debug-mode { padding-right: 0; } .prototype-banner { margin: 0; padding: 9px 14px; } .app-frame { min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; } .content { min-height: calc(100vh - 105px); padding: 30px 22px; } .choice-grid, .recipe-list { grid-template-columns: 1fr; } .intent-grid { min-height: 430px; } .state-inspector { margin: 12px; width: auto; } .app-header .spread > .small { display: none; } .flow-step-select { grid-template-columns: minmax(0, 1fr); } .flow-step-select > .small { display: none; } .flow-step-title-row strong { white-space: normal; } }
+  </style>
+</head>
+<body>
+  <div class="prototype-banner debug-only"><strong>PROTOTYPE</strong> · P-02 版本不覆盖 · 非正式代码</div>
+  <main id="prototype"></main>
+  <details class="state-inspector debug-only" open>
+    <summary>当前内存状态</summary>
+    <pre id="state-output"></pre>
+  </details>
+  <script src="../shared/data-contract.js"></script>
+  <script>
+    const SCREENS = ['S40', 'S41', 'S42', 'S43', 'S44', 'S45'];
+    const queryParams = new URLSearchParams(window.location.search);
+    document.body.classList.toggle('debug-mode', queryParams.get('debug') === '1');
+    const dataContract = window.FoodCookDataContract;
+    const PARENT_VERSION = {
+      id: 'tomato-eggs-v1',
+      name: '番茄炒蛋 V1 · 家常版',
+      author: '原作者',
+      salt: '2 份',
+      target: '鸡蛋柔软，番茄有汁，味道平衡',
+      summary: '鸡蛋柔软 · 番茄有汁 · 味道平衡'
+    };
+    const RECIPE_CATALOG = [
+      { ...PARENT_VERSION, recent: '最近改动：盐量 2 份 → 1 份 · 部分成功' },
+      { id: 'tomato-potato-soup-v1', name: '番茄土豆蛋花汤 V1 · 试做版', author: '用户乙', salt: '按口味', summary: '汤汁清爽 · 可搭配家里的饼', recent: '最近改动：土豆切块更小 · 成功' },
+      { id: 'scallion-pancake-v2', name: '家常葱油饼 V2 · 个人版', author: '用户丙', salt: '适量', summary: '外脆里软 · 适合简餐', recent: '最近改动：煎制时间缩短 · 待补报告' },
+      { id: 'potato-egg-stir-fry-v1', name: '土豆炒蛋 V1 · 家常版', author: '用户丁', salt: '1 份', summary: '土豆软糯 · 鸡蛋成块', recent: '最近改动：加水比例调整 · 成功' }
+    ];
+    const IMPROVE_STEPS = [
+      ['处理食材', '番茄切块，鸡蛋打散。', '番茄块大小接近，蛋液混合均匀。'],
+      ['炒鸡蛋', '锅中加入食用油，倒入蛋液并推动成块。', '鸡蛋完全凝固，仍保持柔软。'],
+      ['炒番茄', '盛出鸡蛋，番茄入锅并逐渐形成汁液。', '番茄软化，锅中出现能包裹鸡蛋的汁液。'],
+      ['合并调味', '鸡蛋回锅；按本次改动分次调味，完成后尝味。', '汁液包裹鸡蛋，味道达到个人偏好。']
+    ];
+    const CREATE_STEPS = [
+      ['准备食材', '按你的新菜品想法准备食材和设备。', '食材齐全，关键处理方式已经确定。'],
+      ['处理食材', '完成切配、混合或预处理，记录你想保留的做法。', '食材状态适合进入下一步。'],
+      ['完成主体', '按自己的想法完成主要烹饪动作，观察变化。', '主体熟度和整体状态符合预期。'],
+      ['收尾调味', '按本次创作分次调整，完成后尝味。', '成品达到你愿意保存和分享的状态。']
+    ];
+    const STEP_PRESETS = [
+      ['备料', '清洗、切配或预处理当前对象，记下你想保留的做法。', '食材状态适合进入下一步。'],
+      ['腌制', '加入腌料并静置，观察入味和状态变化。', '腌料分布均匀，达到计划的静置状态。'],
+      ['烹调', '加热、翻炒并观察颜色、气味和质地等变化。', '达到你设定的熟度和状态。'],
+      ['组合', '把已经完成的部分混合或合并，保持想要的结构。', '各部分结合均匀，口感没有被破坏。'],
+      ['收尾', '分次调味、装盘或做最后修正。', '成品达到你愿意保存和分享的状态。']
+    ];
+    const initialState = () => ({
+      dataSchemaVersion: dataContract.SCHEMA_VERSION,
+      screen: 'S40',
+      intent: null,
+      selectedRecipeId: null,
+      createSource: null,
+      dishQuery: '',
+      parentVersionId: null,
+      flowSteps: [],
+      workbenchObjects: [],
+      workbenchObjectRecords: [],
+      improvementDiffs: [],
+      workbenchCompleted: false,
+      workbenchReturnedAt: null,
+      selectedStepId: null,
+      insertSlot: null,
+      nextStepId: 1,
+      draggedStepId: null,
+      changeNote: '',
+      permission: null,
+      saltAmount: '1 份',
+      draftCreated: false,
+      cookStep: 0,
+      cookingStarted: false,
+      outcome: null,
+      taste: null,
+      reportSaved: false,
+      saveStatus: null,
+      proposalStatus: null,
+      lastAction: 'innovation_entry_opened'
+    });
+    let state = initialState();
+    function restoreSharedCookingReturn() {
+      if (queryParams.get('resume') !== 'cooking') return;
+      const raw = (() => { try { return sessionStorage.getItem('food-cook:p02-return'); } catch (error) { return null; } })();
+      let restored = false;
+      if (raw) {
+        try { const payload = JSON.parse(raw); if (payload?.state) { state = payload.state; restored = true; } } catch (error) { /* use URL fallback */ }
+        try { sessionStorage.removeItem('food-cook:p02-return'); } catch (error) { /* storage unavailable */ }
+      }
+      if (!restored) {
+        const rawSteps = queryParams.get('steps');
+        let steps = [];
+        try {
+          const parsed = rawSteps ? JSON.parse(rawSteps) : [];
+          steps = Array.isArray(parsed) ? parsed.map((step, index) => ({ id: step?.id || `step-${index + 1}`, title: step?.title || `第 ${index + 1} 步`, detail: step?.detail || step?.notes || '按本步对象完成操作。', target: step?.target || step?.doneWhen || '根据状态判断完成。' })) : [];
+        } catch (error) { /* keep an empty fallback */ }
+        state = { ...initialState(), screen: 'S42', intent: queryParams.get('intent') || 'improve', selectedRecipeId: queryParams.get('recipe') || null, parentVersionId: queryParams.get('recipe') || null, flowSteps: steps, nextStepId: steps.length + 1, draftCreated: Boolean(steps.length), changeNote: queryParams.get('note') || '', cookingStarted: true };
+      }
+      const step = Number(queryParams.get('step'));
+      if (Number.isFinite(step) && step >= 0) state.cookStep = Math.min(step, Math.max(0, currentSteps().length - 1));
+      state.cookingStarted = true;
+      if (queryParams.get('result') === 'completed') state.screen = 'S44';
+      else state.screen = 'S42';
+      state.lastAction = `returned_from_shared_cooking:${queryParams.get('result') || 'paused'}`;
+    }
+    restoreSharedCookingReturn();
+    function restoreWorkbenchReturn() {
+      if (queryParams.get('resume') !== 'workbench') return;
+      const raw = (() => { try { return sessionStorage.getItem('food-cook:p02-workbench-return'); } catch (error) { return null; } })();
+      let payload = null;
+      if (raw) {
+        try { payload = JSON.parse(raw); } catch (error) { payload = null; }
+        try { sessionStorage.removeItem('food-cook:p02-workbench-return'); } catch (error) { /* storage unavailable */ }
+      }
+      const intent = payload?.intent || queryParams.get('intent') || 'create';
+      const contractDraft = payload?.tutorialDraft && typeof payload.tutorialDraft === 'object'
+        ? dataContract.normalizeTutorialDraft(payload.tutorialDraft)
+        : null;
+      const rawSteps = Array.isArray(payload?.flowSteps) ? payload.flowSteps : (contractDraft?.steps || []);
+      const steps = rawSteps.map((step, index) => ({
+        id: step?.id || ('step-' + (index + 1)),
+        title: step?.title || ('第 ' + (index + 1) + ' 步'),
+        detail: step?.detail || step?.notes || '按本步对象完成操作。',
+        target: step?.target || step?.doneWhen || '根据状态判断完成。',
+        items: Array.isArray(step?.items) ? step.items : [],
+        objectRefs: Array.isArray(step?.objectRefs) ? step.objectRefs : [],
+        dependsOn: Array.isArray(step?.dependsOn) ? step.dependsOn : (Array.isArray(step?.dependsOnStepIds) ? step.dependsOnStepIds : [])
+      }));
+      const fallbackSteps = intent === 'improve' ? makeFlowSteps('improve') : makeFlowSteps('create');
+      const restoredSteps = steps.length ? steps : fallbackSteps;
+      state = {
+        ...initialState(),
+        screen: 'S42',
+        intent,
+        selectedRecipeId: payload?.selectedRecipeId || queryParams.get('recipe') || null,
+        parentVersionId: payload?.selectedRecipeId || queryParams.get('recipe') || null,
+        createSource: payload?.createSource || queryParams.get('source') || 'now',
+        flowSteps: restoredSteps,
+        nextStepId: restoredSteps.length + 1,
+        draftCreated: true,
+        workbenchObjects: Array.isArray(payload?.objectLabels) ? payload.objectLabels : [],
+        workbenchObjectRecords: Array.isArray(payload?.objects)
+          ? payload.objects.map(item => dataContract.normalizeRecipeObject(item))
+          : (contractDraft?.objects || []),
+        improvementDiffs: Array.isArray(payload?.improvementDiffs)
+          ? payload.improvementDiffs.map(item => dataContract.normalizeImprovementDiff(item))
+          : (contractDraft?.improvementDiffs || []),
+        workbenchCompleted: true,
+        workbenchReturnedAt: payload?.returnedAt || new Date().toISOString(),
+        changeNote: payload?.changeNote || '已在教程工作台逐步确认流程',
+        cookingStarted: false,
+        lastAction: 'innovation_workbench_returned'
+      };
+    }
+    restoreWorkbenchReturn();
+    const root = document.getElementById('prototype');
+    const stateOutput = document.getElementById('state-output');
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
+    }
+    function improvementDiffSummary() {
+      const summaries = (Array.isArray(state.improvementDiffs) ? state.improvementDiffs : [])
+        .map(diff => String(diff?.summary || '').trim())
+        .filter(Boolean);
+      return [...new Set(summaries)].join('；');
+    }
+    function handleVoiceInput(targetId) {
+      const target = document.getElementById(targetId);
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!target || !Recognition) { window.alert('当前浏览器不支持语音输入，请直接输入文字。'); return; }
+      const recognition = new Recognition();
+      recognition.lang = 'zh-CN';
+      recognition.interimResults = false;
+      recognition.onstart = () => document.querySelector(`[data-voice-target="${targetId}"]`)?.classList.add('listening');
+      recognition.onend = () => document.querySelector(`[data-voice-target="${targetId}"]`)?.classList.remove('listening');
+      recognition.onresult = event => { const text = event.results?.[0]?.[0]?.transcript?.trim(); if (text) { target.value = text; target.dispatchEvent(new Event('input', { bubbles: true })); } };
+      recognition.start();
+    }
+    function showToast(message) {
+      state.lastAction = 'flow_validation_blocked';
+      if (typeof window.alert === 'function') window.alert(message);
+    }
+    function screenName(screen) {
+      return { S40: '创新入口', S41: '创新分支', S42: '版本编辑', S42_EDIT: '修改步骤', S42_DELETE: '删除步骤', S43: '创新烹饪', S44: '事后报告', S45: '保存分支' }[screen];
+    }
+    function progress() {
+      const progressScreen = state.screen.startsWith('S42_') ? 'S42' : state.screen;
+      const active = SCREENS.indexOf(progressScreen);
+      return SCREENS.map((_, index) => `<span class="${index <= active ? 'on' : ''}"></span>`).join('');
+    }
+    function draftName() {
+      if (state.intent === 'create') return '新菜品 V1 · 本次创作';
+      const baseName = currentParent().name.split(' V')[0];
+      return `${baseName} V2 · 本次改良`;
+    }
+    function outcomeLabel() {
+      return ({ success: '成功', partial: '部分成功', fail: '失败' })[state.outcome] ?? '未填写';
+    }
+    function permissionLabel() {
+      return ({ private: '私创', invite: '邀请共创', open: '开放共创' })[state.permission] ?? '未选择';
+    }
+    function currentParent() {
+      return RECIPE_CATALOG.find(recipe => recipe.id === state.selectedRecipeId) ?? PARENT_VERSION;
+    }
+    function makeFlowSteps(intent) {
+      const source = intent === 'create' ? CREATE_STEPS : IMPROVE_STEPS;
+      return source.map(([title, detail, target], index) => ({ id: `step-${index + 1}`, title, detail, target }));
+    }
+    function initializeFlow(intent, createSource = null) {
+      state.flowSteps = intent === 'create' && createSource === 'now'
+        ? [{ id: 'step-1', title: '', detail: '', target: '' }]
+        : makeFlowSteps(intent);
+      state.selectedStepId = intent === 'create' && createSource === 'now' ? state.flowSteps[0]?.id ?? null : null;
+      state.insertSlot = null;
+      state.nextStepId = state.flowSteps.length + 1;
+    }
+    function currentSteps() {
+      return state.flowSteps;
+    }
+    function openInnovationWorkbench(mode = null) {
+      const workflowMode = mode || (state.intent === 'improve' ? 'innovation-improve' : 'innovation-create');
+      const returnParams = new URLSearchParams({
+        resume: 'workbench',
+        intent: state.intent || 'create',
+        recipe: state.selectedRecipeId || '',
+        source: state.createSource || '',
+        note: state.changeNote || ''
+      });
+      const launchParams = new URLSearchParams({
+        entry: 'innovation',
+        mode: workflowMode,
+        source: state.createSource || '',
+        recipe: state.selectedRecipeId || '',
+        note: state.changeNote || '',
+        dish: draftName(),
+        return: '../p02-version-non-destructive/index.html?' + returnParams.toString()
+      });
+      const carriesReference = workflowMode === 'innovation-improve'
+        || (workflowMode === 'innovation-create' && ['video', 'completed'].includes(state.createSource));
+      if (carriesReference) launchParams.set('steps', JSON.stringify(currentSteps()));
+      state.lastAction = 'innovation_workbench_opened:' + workflowMode;
+      window.location.href = '../p03-tutorial-workbench/index.html?' + launchParams.toString();
+    }
+    function flowReadyForCooking() {
+      return currentSteps().length > 0 && currentSteps().every(step => String(step.title || '').trim() && String(step.detail || '').trim());
+    }
+    function presetSteps() {
+      return STEP_PRESETS;
+    }
+    function applyStepPreset(templateIndex) {
+      const step = selectedStep();
+      const preset = presetSteps()[Number(templateIndex)];
+      if (!step || !preset) return;
+      step.title = preset[0];
+      step.detail = preset[1];
+      step.target = preset[2];
+      state.changeNote = `已套用“${preset[0]}”提示，可继续修改`;
+      state.lastAction = 'step_preset_applied';
+      render();
+    }
+    function openSharedCooking() {
+      const steps = currentSteps();
+      if (!flowReadyForCooking()) { showToast('先填写每一步的名称和具体操作'); return; }
+      state.cookingStarted = true;
+      state.lastAction = 'shared_cooking_opened';
+      try { sessionStorage.setItem('food-cook:p02-return', JSON.stringify({ state })); } catch (error) { /* URL fallback still returns the result */ }
+      const returnParams = new URLSearchParams({
+        resume: 'cooking',
+        intent: state.intent || 'improve',
+        recipe: state.selectedRecipeId || '',
+        note: state.changeNote || '',
+        steps: JSON.stringify(currentSteps())
+      });
+      const launchParams = new URLSearchParams({
+        intent: 'remix',
+        role: state.intent === 'create' ? 'creator' : 'experiment',
+        source: 'branch',
+        dish: draftName(),
+        sourceLabel: draftName(),
+        return: `../../p02-version-non-destructive/index.html?${returnParams.toString()}`,
+        step: String(state.cookStep || 0),
+        steps: JSON.stringify(steps)
+      });
+      window.location.href = `../shared/cooking-mode/index.html?${launchParams.toString()}`;
+    }
+    function selectedStep() {
+      return currentSteps().find(step => step.id === state.selectedStepId) ?? null;
+    }
+    function insertFlowStep(index) {
+      const step = { id: `step-${state.nextStepId++}`, title: '', detail: '', target: '' };
+      const insertionIndex = Math.max(0, Math.min(Number(index), state.flowSteps.length));
+      state.flowSteps.splice(insertionIndex, 0, step);
+      state.selectedStepId = step.id;
+      state.insertSlot = null;
+      state.changeNote = '流程已添加新步骤';
+      state.lastAction = 'step_inserted';
+      render();
+    }
+    function moveSelectedStep(direction) {
+      const index = state.flowSteps.findIndex(step => step.id === state.selectedStepId);
+      const targetIndex = direction === 'up' ? index - 1 : index + 1;
+      if (index < 0 || targetIndex < 0 || targetIndex >= state.flowSteps.length) return;
+      const [step] = state.flowSteps.splice(index, 1);
+      state.flowSteps.splice(targetIndex, 0, step);
+      state.changeNote = '流程顺序已调整';
+      state.lastAction = 'step_reordered';
+      render();
+    }
+    function reorderFlowStep(sourceId, targetId) {
+      const sourceIndex = state.flowSteps.findIndex(step => step.id === sourceId);
+      const targetIndex = state.flowSteps.findIndex(step => step.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0 || sourceIndex === targetIndex) return;
+      const [step] = state.flowSteps.splice(sourceIndex, 1);
+      const insertIndex = state.flowSteps.findIndex(item => item.id === targetId);
+      state.flowSteps.splice(insertIndex, 0, step);
+      state.selectedStepId = step.id;
+      state.changeNote = '流程顺序已调整';
+      state.lastAction = 'step_reordered';
+      render();
+    }
+    function createSourceLabel() {
+      return ({ video: '已有视频', completed: '已完成菜品', now: '现在开始！' })[state.createSource] ?? '未选择';
+    }
+    function parentGuard() {
+      const parent = currentParent();
+      return `<div class="target-box"><strong>父版本保持不变</strong><p>${parent.name} · ${parent.summary || `盐量基准 ${parent.salt}`}</p></div>`;
+    }
+    function flowStepMarkup(step, index, selected, expanded = false) {
+      const isSelected = selected?.id === step.id;
+      const title = String(step.title || '').trim() || '新步骤';
+      const detail = String(step.detail || '').trim() || '点击“修改步骤”填写具体操作';
+      const target = String(step.target || '').trim() || '完成标准可稍后补充';
+      const editLabel = !String(step.title || '').trim() && !String(step.detail || '').trim() ? '填写第一步' : '修改步骤';
+      return `<article class="flow-step ${isSelected ? 'selected' : ''} ${expanded ? 'expanded' : ''}" draggable="true" data-step-id="${step.id}">
+        <button type="button" class="flow-step-select" data-action="select-step" data-value="${step.id}" aria-pressed="${isSelected}">
+          <span class="flow-step-copy"><span class="flow-step-title-row"><strong>${escapeHtml(title)}</strong><span class="flow-drag-handle" aria-hidden="true">⋮⋮</span></span><span class="flow-step-detail">${escapeHtml(detail)}</span>${isSelected ? `<span class="flow-step-target">完成：${escapeHtml(target)}</span>` : ''}</span><span class="small muted">${isSelected ? '已选中' : '点此编辑'}</span>
+        </button>
+        ${isSelected ? `<div class="flow-step-options"><button type="button" class="secondary" data-action="edit-step">${editLabel}</button><button type="button" class="secondary move-step" data-action="move-step" data-direction="up" ${index <= 0 ? 'disabled' : ''}>上移</button><button type="button" class="secondary move-step" data-action="move-step" data-direction="down" ${index >= currentSteps().length - 1 ? 'disabled' : ''}>下移</button><button type="button" class="danger" data-action="delete-step-page">删除步骤</button></div>` : ''}
+      </article>`;
+    }
+    function flowInsertControl(index, symbol, className, ariaLabel, slotKey = String(index)) {
+      const open = state.insertSlot === slotKey;
+      return `<div class="flow-gap ${className} ${open ? 'open' : ''}"><button type="button" class="flow-insert-button ${open ? 'open' : ''}" aria-label="${ariaLabel}" aria-expanded="${open}" data-action="toggle-insert" data-index="${index}" data-slot="${slotKey}"><strong>${symbol}</strong><span>添加步骤</span></button>${open ? `<button type="button" class="confirm-insert" data-action="confirm-insert" data-index="${index}">确认添加</button>` : ''}</div>`;
+    }
+    function flowBoardMarkup(steps, selected) {
+      const items = [flowInsertControl(0, '+', 'flow-gap-start', '在第 1 步前添加步骤', 'start-0')];
+      steps.forEach((step, index) => {
+        items.push(`<div class="flow-sequence-item"><div class="flow-sequence-rail"><span class="step-order">${index + 1}</span></div>${flowStepMarkup(step, index, selected, selected?.id === step.id)}</div>`);
+        items.push(flowInsertControl(index + 1, '+', 'flow-gap-between', `在第 ${index + 1} 步后添加步骤`, `after-${index + 1}`));
+      });
+      return `<div class="flow-sequence">${items.join('')}</div>`;
+    }
+    function stepPresetMarkup() {
+      if (!(state.intent === 'create' && state.createSource === 'now')) return '';
+      return `<div class="step-preset-hint"><div class="spread"><span class="small muted">当前步骤可套用提示（可选）</span><span class="small muted">只填这一格</span></div><div class="preset-row">${presetSteps().map(([title], index) => `<button type="button" class="preset-chip" data-action="apply-step-preset" data-value="${index}">${escapeHtml(title)}</button>`).join('')}</div></div>`;
+    }
+    function screenContent() {
+      if (state.screen === 'S40') return `
+        <span class="eyebrow">S40 · 创新入口</span><h1>你想怎么创新？</h1>
+        <p class="muted">先选一条路，下一步再决定从哪里开始。</p>
+        <div class="intent-grid">
+          <button type="button" class="intent-choice" data-action="choose-intent" data-value="create"><span class="eyebrow">01 · 新菜品</span><strong>创造新菜品</strong><span class="muted">从已有视频、已完成菜品，或现在开始。</span></button>
+          <button type="button" class="intent-choice" data-action="choose-intent" data-value="improve"><span class="eyebrow">02 · 已有菜品</span><strong>改进已有菜品</strong><span class="muted">从最近改动、搜索或菜品列表中选择。</span></button>
+        </div>`;
+      if (state.screen === 'S41' && state.intent === 'create') return `
+        <span class="eyebrow">S41 · 创造分支</span><h1>创造分支</h1>
+        <p class="muted">选择一个起点；“现在开始”会先配置原材料，再逐步确认每一步。</p>
+        <div class="branch-grid">
+          <button type="button" class="choice branch-choice" data-action="choose-create-source" data-value="video"><strong>已有视频</strong><span class="muted small">从视频整理出一道新菜品。</span></button>
+          <button type="button" class="choice branch-choice" data-action="choose-create-source" data-value="completed"><strong>已完成菜品</strong><span class="muted small">从已经做好的成品开始补记。</span></button>
+          <button type="button" class="choice branch-choice" data-action="choose-create-source" data-value="now"><strong>现在开始！</strong><span class="muted small">先配置原材料，再从第一步开始。</span></button>
+        </div>`;
+      if (state.screen === 'S41' && state.intent === 'improve') {
+        const query = state.dishQuery.trim().toLowerCase();
+        const recipes = RECIPE_CATALOG.filter(recipe => !query || recipe.name.toLowerCase().includes(query) || recipe.summary.toLowerCase().includes(query));
+        return `
+          <span class="eyebrow">S41 · 改进分支</span><h1>改进分支</h1>
+          <p class="muted">选择改进的菜品</p>
+          <div class="stack">
+            <strong>最近改动</strong>
+            <button type="button" class="recent-row" data-action="choose-recent" data-value="tomato-eggs-v1">番茄炒蛋 V1 · 盐量 2 份 → 1 份 · 部分成功</button>
+          </div>
+          <div class="search-row"><input id="dish-search" type="search" aria-label="搜索菜品" placeholder="搜索菜品" value="${escapeHtml(state.dishQuery)}"><button type="button" class="voice-button" data-action="voice-input" data-voice-target="dish-search" aria-label="语音输入搜索词" title="语音输入搜索词"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button><button type="button" class="search-submit" data-action="search-dishes" aria-label="搜索" title="搜索"><svg class="search-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="M12.5 12.5 17 17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button></div>
+          <div class="recipe-list">${recipes.length ? recipes.map(recipe => `<button type="button" class="choice recipe-card" data-action="choose-recipe" data-value="${recipe.id}"><strong>${escapeHtml(recipe.name.split(' V')[0])}</strong><span class="muted small">${escapeHtml(recipe.name.includes(' V') ? recipe.name.slice(recipe.name.indexOf(' V') + 1) : '')}</span><span class="muted small">${escapeHtml(recipe.summary)}</span></button>`).join('') : '<p class="muted small">没有找到这道菜，可以换个词再搜。</p>'}</div>`;
+      }
+      if (state.screen === 'S42_EDIT') {
+        const step = selectedStep();
+        if (!step) return `<span class="eyebrow">S42 · 修改步骤</span><h1>没有选中的步骤</h1>`;
+        const index = currentSteps().findIndex(item => item.id === step.id);
+        return `<span class="eyebrow">S42 · 修改步骤</span><h1>修改第 ${index + 1} 步</h1>${stepPresetMarkup()}<div class="target-box"><strong>${escapeHtml(step.title || '新步骤')}</strong><p>${escapeHtml(step.detail || '先写下这一步准备怎么做，完成标准可以稍后补充。')}</p></div><div class="step-edit-panel step-page-form"><label>步骤名称<div class="voice-control"><input id="step-title" value="${escapeHtml(step.title)}"><button class="voice-button" type="button" data-action="voice-input" data-voice-target="step-title" aria-label="语音输入步骤名称" title="语音输入步骤名称"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button></div></label><label>这一步做什么<div class="voice-control"><textarea id="step-detail">${escapeHtml(step.detail)}</textarea><button class="voice-button" type="button" data-action="voice-input" data-voice-target="step-detail" aria-label="语音输入步骤内容" title="语音输入步骤内容"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button></div></label><label>完成标准（可选）<div class="voice-control"><textarea id="step-target">${escapeHtml(step.target)}</textarea><button class="voice-button" type="button" data-action="voice-input" data-voice-target="step-target" aria-label="语音输入完成标准" title="语音输入完成标准"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button></div></label></div>`;
+      }
+      if (state.screen === 'S42_DELETE') {
+        const step = selectedStep();
+        if (!step) return `<span class="eyebrow">S42 · 删除步骤</span><h1>没有选中的步骤</h1>`;
+        return `<span class="eyebrow">S42 · 删除步骤</span><h1>删除这一步？</h1><div class="diff-box"><strong>${escapeHtml(step.title)}</strong><p>${escapeHtml(step.detail)}</p><p class="small muted">删除后，前后步骤会自动接上；原料理版本不会被修改。</p></div>`;
+      }
+      if (state.screen === 'S42') {
+        const steps = currentSteps();
+        const selected = selectedStep();
+        const freeCreate = state.intent === 'create' && state.createSource === 'now';
+        const flowTitle = freeCreate ? '从第一步开始组合' : (state.intent === 'create' ? '组合你的新菜品流程' : '改动这道菜的流程');
+        const flowIntro = state.workbenchCompleted
+          ? '教程工作台已按顺序确认步骤。这里可做最后的版本调整，确认后开始试做。'
+          : freeCreate
+            ? '这是一个空白起点，不会替你规定整套流程。先填写当前步骤，再按需要添加、删除或拖动。'
+            : '可以调整、插入、删除或拖动步骤；完成后再开始试做。';
+        const flowRows = steps.length ? flowBoardMarkup(steps, selected) : '<div class="empty-flow">流程已经清空。<br><button type="button" data-action="confirm-insert" data-index="0">添加第一步</button></div>';
+        const contextLabel = freeCreate ? '新菜品 · 自由起点' : (state.intent === 'create' ? '新菜品 · 参考起点' : '改良 · ' + currentParent().name.split(' V')[0]);
+        const ready = flowReadyForCooking();
+        const readiness = ready ? '流程已可执行' : (freeCreate ? '先填写当前步骤' : '还有步骤待补齐');
+        const structuredChange = improvementDiffSummary();
+        const workbenchChange = state.intent === 'improve' && (structuredChange || state.changeNote) && !/^已按原料理流程逐步确认/.test(state.changeNote)
+          ? `<br><strong>本次改进：</strong>${escapeHtml(structuredChange || state.changeNote)}`
+          : '';
+        const workbenchNote = state.workbenchCompleted ? `<div class="flow-handoff-note">教程工作台已逐步确认；这里保留版本调整和试做入口。${workbenchChange}</div>` : '';
+        return `
+          <div class="flow-hero">
+            <span class="eyebrow">${freeCreate ? '新菜品 · 流程' : '菜品改良 · 流程'}</span>
+            <h1>${flowTitle}</h1>
+            <p class="flow-intro muted">${flowIntro}</p>
+            <div class="flow-context"><span class="flow-context-tag">${contextLabel}</span><span>${steps.length ? `共 ${steps.length} 步` : '还没有步骤'}</span>${workbenchNote}</div>
+          </div>
+          <section class="flow-editor" aria-label="步骤顺序编辑">
+            <div class="flow-toolbar">
+              <div class="flow-heading"><span class="flow-heading-label">执行顺序</span><strong>从上到下</strong></div>
+              <div class="flow-toolbar-actions"><span class="flow-count">${steps.length} 步</span><button type="button" class="ghost flow-reset" data-action="reset-flow" aria-label="清空流程">清空</button></div>
+            </div>
+            <div class="flow-help small"><span class="flow-help-icon" aria-hidden="true">i</span><p>按编号从上到下执行。点击卡片编辑；拖动卡片调整顺序；步骤之间的“＋”用于插入。</p></div>
+            <div class="flow-list">${flowRows}</div>
+            <div class="flow-readiness"><span class="flow-readiness-dot ${ready ? 'ready' : ''}" aria-hidden="true"></span><span>${readiness}</span></div>
+          </section>`;
+      }
+      if (state.screen === 'S43') {
+        const steps = currentSteps();
+        const step = steps[state.cookStep];
+        return `
+          <span class="eyebrow">S43 · ${state.intent === 'create' ? '新菜品试做' : '改良烹饪'}</span><p class="step-number">步骤 ${state.cookStep + 1} / ${steps.length}</p>
+          <h1>${escapeHtml(step.title)}</h1><p style="font-size:20px;line-height:1.55">${escapeHtml(step.detail)}</p>
+          <div class="target-box"><strong>做到什么状态</strong><p>${escapeHtml(step.target)}</p></div>
+          <div class="diff-box"><strong>${state.intent === 'create' ? '新菜品想法' : '本次改动'}</strong><p>${escapeHtml(improvementDiffSummary() || state.changeNote || '未填写文字改动，先按当前版本试做。')}</p>${state.intent === 'improve' ? `<p class="small muted">盐量变量：${state.saltAmount}</p>` : ''}</div>
+          <p class="muted small">${state.intent === 'create' ? '这次试做会成为新菜品的第一条记录。' : `本次试做基于 ${currentParent().name}，只验证新分支的改动。`}</p>`;
+      }
+      if (state.screen === 'S44') return `
+        <span class="eyebrow">S44 · 事后报告</span><h1>这次试做怎么样？</h1>
+        <p class="muted">先填最小结果，详细照片和原因可以以后补。</p>
+        <div class="choice-grid">
+          ${[['success', '成功'], ['partial', '部分成功'], ['fail', '失败']].map(([id, label]) => `<button type="button" class="status-choice ${state.outcome === id ? 'selected' : ''}" data-action="choose-outcome" data-value="${id}"><strong>${label}</strong><span class="muted small">先记录结果，不要求长报告</span></button>`).join('')}
+        </div>
+        <p class="small muted" style="margin:8px 0 0">味道（可选）</p>
+        <div class="row">${[['light', '偏淡'], ['balanced', '刚好'], ['strong', '偏重']].map(([id, label]) => `<button type="button" class="secondary ${state.taste === id ? 'selected' : ''}" data-action="choose-taste" data-value="${id}">${label}</button>`).join('')}</div>
+        <div class="diff-box"><strong>可补充信息</strong><p>${state.intent === 'create' ? '新菜品' : `基于 ${currentParent().name}`}；本次记录：${escapeHtml(state.changeNote || '未填写')}；照片、设备和失败原因可之后补。</p></div>`;
+      if (!state.saveStatus) return `
+        <span class="eyebrow">S45 · 保存分支</span><h1>${state.intent === 'create' ? '保存这道新菜品' : '现在决定怎么保存'}</h1>
+        <p class="muted">改动和试做结果已经记录。权限放到这里再决定，不会限制前面的尝试。</p>
+        ${state.intent === 'improve' ? parentGuard() : `<div class="target-box"><strong>新的菜品版本</strong><p>来源：${createSourceLabel()} · 原料理不会被覆盖。</p></div>`}
+        <div class="diff-box"><strong>本次记录摘要</strong><p>${escapeHtml(state.changeNote || '未填写文字改动')}；试做结果：${outcomeLabel()}。</p></div>
+        <p class="small muted" style="margin:8px 0 0">保存范围</p>
+        <div class="choice-grid">
+          ${[['private', '私创', '只保存为自己的分支'], ['invite', '邀请共创', '指定的人可以提交改动'], ['open', '开放共创', '任何人可提交，仍需审核']].map(([id, label, hint]) => `<button type="button" class="permission-choice ${state.permission === id ? 'selected' : ''}" data-action="choose-permission" data-value="${id}"><strong>${label}</strong><span class="muted small">${hint}</span></button>`).join('')}
+        </div>`;
+      if (state.intent === 'create') return `
+        <span class="eyebrow">S45 · 保存分支</span><h1>${state.proposalStatus === 'submitted' ? '新菜品提案已提交' : '新菜品已保存'}</h1>
+        <div class="version-card branch"><strong>${draftName()}</strong><p class="small">创作起点：${createSourceLabel()} · ${permissionLabel()}</p><span class="tag good">${state.proposalStatus === 'submitted' ? '已提交提案' : '已保存分支'}</span></div>
+        <div class="target-box"><strong>试做结果：${outcomeLabel()}</strong><p>这道菜可以继续改进，也可以之后补成教程。</p></div>`;
+      return `
+        <span class="eyebrow">S45 · 保存分支</span><h1>V2 已保存，V1 没有被覆盖</h1>
+        <div class="version-chain">
+          <div class="version-card parent"><strong>${currentParent().name}</strong><p class="small">父版本 · ${currentParent().author} · ${currentParent().summary || `盐量 ${currentParent().salt}`}</p><span class="tag">原内容保留</span></div>
+          <div class="arrow">↓ 基于此版本创建</div>
+          <div class="version-card branch"><strong>${draftName()}</strong><p class="small">你的分支 · ${permissionLabel()} · 盐量 ${state.saltAmount}</p><span class="tag good">${state.proposalStatus === 'submitted' ? '已提交提案' : '已保存分支'}</span></div>
+        </div>
+        <div class="target-box"><strong>试做结果：${outcomeLabel()}</strong><p>味道：${state.taste ? ({ light: '偏淡', balanced: '刚好', strong: '偏重' })[state.taste] : '未填写'}。来源链保留：V2 ← ${currentParent().name}。</p></div>`;
+    }
+    function actionButtons() {
+      if (state.screen === 'S40') return '';
+      if (state.screen === 'S41') return `<button class="ghost" type="button" data-action="back">返回上一步</button>`;
+      if (state.screen === 'S42') {
+        const ready = flowReadyForCooking();
+        const freeCreate = state.intent === 'create' && state.createSource === 'now';
+        const startLabel = state.intent === 'create' ? (state.cookingStarted ? '继续试做新菜品' : '开始试做新菜品') : (state.cookingStarted ? '继续试做 V2' : '开始试做 V2');
+        const blockedLabel = freeCreate ? (currentSteps().length ? '先填写当前步骤' : '先添加一步') : '先补齐步骤';
+        return `<button class="ghost" type="button" data-action="back">返回上一步</button><button class="primary" type="button" data-action="start-remix-cook" ${ready ? '' : 'disabled'}>${ready ? startLabel : blockedLabel}</button>`;
+      }
+      if (state.screen === 'S42_EDIT') return `<button class="ghost" type="button" data-action="back">返回流程</button><button class="primary" type="button" data-action="save-step-page">保存步骤</button>`;
+      if (state.screen === 'S42_DELETE') return `<button class="ghost" type="button" data-action="back">返回流程</button><button class="danger" type="button" data-action="confirm-delete-step">确认删除</button>`;
+      if (state.screen === 'S43') { const last = state.cookStep === currentSteps().length - 1; return `<button class="ghost" type="button" data-action="back">上一步</button><button class="primary" type="button" data-action="next-step">${last ? '填写试做结果' : '下一步'}</button>`; }
+      if (state.screen === 'S44') return `<button class="ghost" type="button" data-action="resume-remix-cook">返回烹饪</button><button class="primary" type="button" data-action="go-to-save" ${state.outcome ? '' : 'disabled'}>继续到保存</button>`;
+      if (!state.saveStatus) {
+        const privateSave = state.permission === 'private';
+        const saveLabel = privateSave ? '保存私创分支' : '保存为我的分支';
+        const submitButton = privateSave ? '' : `<button class="primary" type="button" data-action="submit-proposal" ${state.permission ? '' : 'disabled'}>提交共创提案</button>`;
+        return `<button class="ghost" type="button" data-action="back">返回报告</button><button class="${privateSave ? 'primary' : 'secondary'}" type="button" data-action="save-branch" ${state.permission ? '' : 'disabled'}>${saveLabel}</button>${submitButton}`;
+      }
+      return `<button class="secondary" type="button" data-action="restart">再做一次创新</button><button class="secondary" type="button" data-action="enter-tutorial">制作这道菜的教程</button><a class="primary" href="../p01-eating-path/index.html">回到吃饭原型</a>`;
+    }
+    function render() {
+      const header = state.screen === 'S40' ? '' : `<header class="app-header"><div class="spread"><strong>Food-Cook</strong><span class="small muted">P-02 · 版本不覆盖</span></div><div class="progress">${progress()}</div></header>`;
+      root.innerHTML = `<section class="app-frame">${header}<div class="content"><div class="content-main">${screenContent()}</div><div class="actions">${actionButtons()}</div></div></section>`;
+      stateOutput.textContent = JSON.stringify({ prototypeStructure: 'non_destructive_version_branch', ...state, parentVersion: currentParent(), draftVersion: state.draftCreated ? draftName() : null }, null, 2);
+    }
+    function setScreen(screen, action) { state.screen = screen; state.lastAction = action; render(); }
+    function goBack() {
+      if (state.screen === 'S43' && state.cookStep > 0) { state.cookStep -= 1; state.lastAction = 'previous_remix_step'; render(); return; }
+      if (state.screen === 'S42_EDIT' || state.screen === 'S42_DELETE') { setScreen('S42', 'back_to_flow'); return; }
+      const index = SCREENS.indexOf(state.screen);
+      if (index > 0) setScreen(SCREENS[index - 1], 'back');
+    }
+    document.addEventListener('click', event => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      const action = button.dataset.action;
+      if (action === 'choose-intent') { state.intent = button.dataset.value; state.selectedRecipeId = null; state.createSource = null; state.lastAction = `${state.intent}_intent_selected`; setScreen('S41', `${state.intent}_branch_opened`); }
+      if (action === 'choose-create-source') { state.createSource = button.dataset.value; state.draftCreated = true; initializeFlow('create', state.createSource); state.lastAction = 'create_source_selected'; openInnovationWorkbench('innovation-create'); return; }
+      if (action === 'choose-recent') { state.selectedRecipeId = button.dataset.value; state.parentVersionId = state.selectedRecipeId; state.draftCreated = true; initializeFlow('improve'); state.lastAction = 'recent_recipe_selected'; openInnovationWorkbench('innovation-improve'); return; }
+      if (action === 'choose-recipe') { state.selectedRecipeId = button.dataset.value; state.parentVersionId = state.selectedRecipeId; state.draftCreated = true; initializeFlow('improve'); state.lastAction = 'recipe_selected'; openInnovationWorkbench('innovation-improve'); return; }
+      if (action === 'search-dishes') { const search = document.getElementById('dish-search'); state.dishQuery = search ? search.value.trim() : state.dishQuery; state.lastAction = 'dish_search_submitted'; render(); }
+      if (action === 'select-step') { state.selectedStepId = button.dataset.value; state.lastAction = 'step_selected'; render(); }
+      if (action === 'edit-step') { setScreen('S42_EDIT', 'step_edit_opened'); }
+      if (action === 'delete-step-page') { setScreen('S42_DELETE', 'step_delete_opened'); }
+      if (action === 'toggle-insert') { const slot = button.dataset.slot ?? button.dataset.index; state.insertSlot = state.insertSlot === slot ? null : slot; state.lastAction = state.insertSlot === null ? 'insert_slot_closed' : 'insert_slot_opened'; render(); }
+      if (action === 'confirm-insert') insertFlowStep(button.dataset.index);
+      if (action === 'apply-step-preset') applyStepPreset(button.dataset.value);
+      if (action === 'save-step-page') { const step = selectedStep(); if (step) { step.title = document.getElementById('step-title')?.value.trim() || ''; step.detail = document.getElementById('step-detail')?.value.trim() || ''; step.target = document.getElementById('step-target')?.value.trim() || ''; state.changeNote = step.title ? `步骤已更新：${step.title}` : '步骤草稿已保存，还可以继续填写'; setScreen('S42', 'step_updated'); } }
+      if (action === 'confirm-delete-step') { const index = state.flowSteps.findIndex(step => step.id === state.selectedStepId); if (index >= 0) { state.flowSteps.splice(index, 1); state.selectedStepId = state.flowSteps[index]?.id ?? state.flowSteps[index - 1]?.id ?? null; state.changeNote = '流程已删除一个步骤'; setScreen('S42', 'step_deleted'); } }
+      if (action === 'move-step') moveSelectedStep(button.dataset.direction);
+      if (action === 'reset-flow') { state.flowSteps = []; state.selectedStepId = null; state.insertSlot = null; state.nextStepId = 1; state.changeNote = ''; state.cookStep = 0; state.cookingStarted = false; state.lastAction = 'flow_reset'; render(); }
+      if (action === 'choose-permission') { state.permission = button.dataset.value; state.lastAction = 'permission_selected'; render(); }
+      if (action === 'choose-salt') { state.saltAmount = button.dataset.value; state.lastAction = 'salt_change_selected'; render(); }
+      if (action === 'start-remix-cook') { const note = document.getElementById('change-note'); if (note) state.changeNote = note.value.trim(); if (!state.changeNote) state.changeNote = '按当前流程试做'; if (!state.cookingStarted) state.cookStep = 0; openSharedCooking(); }
+      if (action === 'resume-remix-cook') openSharedCooking();
+      if (action === 'next-step') { if (state.cookStep < currentSteps().length - 1) { state.cookStep += 1; state.lastAction = 'next_remix_step'; render(); } else setScreen('S44', 'remix_cooking_completed'); }
+      if (action === 'choose-outcome') { state.outcome = button.dataset.value; state.lastAction = 'outcome_selected'; render(); }
+      if (action === 'choose-taste') { state.taste = button.dataset.value; state.lastAction = 'taste_selected'; render(); }
+      if (action === 'go-to-save' && state.outcome) setScreen('S45', 'report_ready_for_save');
+      if (action === 'save-branch' && state.permission && state.outcome) { state.reportSaved = true; state.saveStatus = 'saved'; state.proposalStatus = 'saved_pending'; setScreen('S45', 'branch_saved'); }
+      if (action === 'submit-proposal' && state.permission && state.outcome) { const privateSave = state.permission === 'private'; state.reportSaved = true; state.saveStatus = privateSave ? 'saved' : 'submitted'; state.proposalStatus = privateSave ? 'saved_private' : 'submitted'; setScreen('S45', privateSave ? 'private_branch_saved' : 'proposal_submitted'); }
+      if (action === 'voice-input') handleVoiceInput(button.dataset.voiceTarget);
+      if (action === 'back') goBack();
+      if (action === 'restart') { state = initialState(); render(); }
+      if (action === 'enter-tutorial') window.location.href = `../p03-tutorial-workbench/index.html?entry=innovation&dish=${encodeURIComponent(draftName())}`;
+    });
+    document.addEventListener('dragstart', event => {
+      const step = event.target.closest('.flow-step');
+      if (!step) return;
+      state.draggedStepId = step.dataset.stepId;
+      step.classList.add('dragging');
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', state.draggedStepId);
+    });
+    document.addEventListener('dragover', event => {
+      const step = event.target.closest('.flow-step');
+      if (!step || !state.draggedStepId || step.dataset.stepId === state.draggedStepId) return;
+      event.preventDefault();
+      document.querySelectorAll('.flow-step.drop-target').forEach(item => item.classList.remove('drop-target'));
+      step.classList.add('drop-target');
+    });
+    document.addEventListener('drop', event => {
+      const step = event.target.closest('.flow-step');
+      if (!step || !state.draggedStepId) return;
+      event.preventDefault();
+      const sourceId = state.draggedStepId;
+      state.draggedStepId = null;
+      reorderFlowStep(sourceId, step.dataset.stepId);
+    });
+    document.addEventListener('dragend', event => {
+      const step = event.target.closest('.flow-step');
+      if (step) step.classList.remove('dragging');
+      document.querySelectorAll('.flow-step.drop-target').forEach(item => item.classList.remove('drop-target'));
+      state.draggedStepId = null;
+    });
+    document.addEventListener('input', event => {
+      if (event.target.id === 'change-note') { state.changeNote = event.target.value; state.lastAction = 'remix_note_edited'; }
+      if (event.target.id === 'dish-search') { state.dishQuery = event.target.value; state.lastAction = 'dish_search_edited'; }
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || event.target?.id !== 'dish-search') return;
+      event.preventDefault();
+      state.dishQuery = event.target.value.trim();
+      state.lastAction = 'dish_search_submitted';
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

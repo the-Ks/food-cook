@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food-Cook · 手机预览器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #27231f;
+      --muted: #766f67;
+      --paper: #f4f0e9;
+      --panel: #fffdf9;
+      --line: #dcd4c8;
+      --accent: #c94f36;
+      --accent-soft: #f6ded7;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--paper); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid rgba(201,79,54,.3); outline-offset: 2px; }
+    .shell { display: grid; grid-template-columns: minmax(250px, 330px) minmax(390px, 1fr); gap: 28px; min-height: 100vh; padding: 28px; }
+    .controls { display: grid; align-content: start; gap: 18px; max-width: 330px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); line-height: 1.05; letter-spacing: -.04em; }
+    h2 { margin: 0; font-size: 16px; }
+    p { margin: 0; color: var(--muted); line-height: 1.5; }
+    .panel { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,253,249,.86); }
+    .panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .device-grid, .route-grid { display: grid; gap: 7px; }
+    .device-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .device, .route, .toolbar button { min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; text-align: left; }
+    .device.active, .route.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .device strong, .route strong { display: block; font-size: 12px; }
+    .device small, .route small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+    .url-row { display: flex; gap: 6px; }
+    .url-row input { min-width: 0; flex: 1; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font-size: 12px; }
+    .toolbar { display: flex; gap: 7px; flex-wrap: wrap; }
+    .toolbar button { min-height: 34px; font-size: 12px; }
+    .primary { border-color: var(--accent) !important; color: white !important; background: var(--accent) !important; }
+    .simulator { display: grid; align-content: start; justify-items: center; min-width: 0; }
+    .simulator-head { display: flex; align-items: baseline; justify-content: space-between; width: min(100%, 760px); margin-bottom: 12px; color: var(--muted); font-size: 12px; }
+    .device-stage { display: grid; justify-items: center; width: 100%; overflow: visible; padding: 18px 18px 40px; }
+    .phone-shell { position: relative; flex: 0 0 auto; padding: 11px; border: 1px solid #2d2925; border-radius: 32px; background: #211f1d; box-shadow: 0 18px 45px rgba(61,47,35,.2); }
+    .phone-speaker { position: absolute; top: 7px; left: 50%; z-index: 2; width: 72px; height: 4px; transform: translateX(-50%); border-radius: 999px; background: #0e0d0c; }
+    .phone-viewport { position: relative; overflow: hidden; border-radius: 23px; background: var(--panel); }
+    .phone-viewport iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--panel); }
+    .simulator-note { width: min(100%, 760px); margin-top: 12px; padding: 10px 12px; border-left: 3px solid #d5a63e; color: #76531a; background: #fff6df; font-size: 11px; line-height: 1.45; }
+    @media (max-width: 920px) { .shell { grid-template-columns: 1fr; padding: 20px; } .controls { max-width: none; } .simulator { order: -1; } .device-stage { max-height: none; } }
+    @media (max-width: 520px) { .shell { padding: 0; gap: 0; } .controls { padding: 18px; } .simulator-head, .simulator-note { width: calc(100% - 28px); } .device-stage { padding: 8px 8px 32px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="controls" aria-label="手机预览设置">
+      <div class="eyebrow">Food-Cook · 本地测试工具</div>
+      <h1>手机预览器</h1>
+      <p>用电脑模拟常见手机尺寸，检查滚动、滑动、底部操作栏和窄屏布局。</p>
+      <section class="panel">
+        <div class="panel-head"><h2>设备尺寸</h2><span id="device-label" class="eyebrow">390 × 844</span></div>
+        <div class="device-grid">
+          <button class="device active" data-width="390" data-height="844"><strong>iPhone 14</strong><small>390 × 844</small></button>
+          <button class="device" data-width="375" data-height="667"><strong>iPhone SE</strong><small>375 × 667</small></button>
+          <button class="device" data-width="360" data-height="800"><strong>Android 小屏</strong><small>360 × 800</small></button>
+          <button class="device" data-width="412" data-height="915"><strong>Android 大屏</strong><small>412 × 915</small></button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>快速打开原型</h2><span class="eyebrow">iframe</span></div>
+        <div class="route-grid">
+          <button class="route active" data-route="../p03-tutorial-workbench/index.html?entry=home&dish=%E7%95%AA%E8%8C%84%E7%82%92%E8%9B%8B"><strong>P-03 教程工作台</strong><small>素材、步骤、检查与保存</small></button>
+          <button class="route" data-route="../p01-eating-path/index.html"><strong>P-01 吃饭路径</strong><small>输入食材 → 推荐 → 烹饪</small></button>
+          <button class="route" data-route="../p02-version-non-destructive/index.html"><strong>P-02 创新版本</strong><small>创新、改进、版本关系</small></button>
+          <button class="route" data-route="../shared/cooking-mode/index.html?intent=tutorial"><strong>共享烹饪模式</strong><small>单步执行、计时、语音</small></button>
+        </div>
+        <div class="url-row"><input id="url-input" type="text" aria-label="原型地址" value="../p03-tutorial-workbench/index.html?entry=home&dish=%E7%95%AA%E8%8C%84%E7%82%92%E8%9B%8B"><button class="toolbar primary" data-action="load-url">加载</button></div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>预览操作</h2><span class="eyebrow">desktop</span></div>
+        <div class="toolbar"><button data-action="reload">重新加载</button><button data-action="open-new">新窗口打开</button></div>
+        <p>在手机画面空白处按住鼠标左键拖动：上下拖动模拟滚动，左右拖动模拟触摸滑动；滚轮也可上下滚动。请优先用 HTTP 地址打开，`file://` 只适合点按和基础查看。</p>
+      </section>
+    </section>
+    <section class="simulator" aria-label="手机模拟器">
+      <div class="simulator-head"><span id="route-label">P-03 教程工作台</span><span>本地 iframe 预览</span></div>
+      <div class="device-stage"><div class="phone-shell"><span class="phone-speaker" aria-hidden="true"></span><div id="phone-viewport" class="phone-viewport"><iframe id="preview-frame" title="Food-Cook 手机预览" allow="microphone; camera"></iframe></div></div></div>
+      <div class="simulator-note"><strong>测试边界：</strong>这里能验证尺寸、滚动、滑动和布局；系统级麦克风、摄像头权限、真实语音音色、键盘顶起和后台切换仍需真机确认。</div>
+    </section>
+  </main>
+  <script>
+    const frame = document.getElementById('preview-frame');
+    const viewport = document.getElementById('phone-viewport');
+    const deviceLabel = document.getElementById('device-label');
+    const routeLabel = document.getElementById('route-label');
+    const urlInput = document.getElementById('url-input');
+    let activeRoute = '../p03-tutorial-workbench/index.html?entry=home&dish=%E7%95%AA%E8%8C%84%E7%82%92%E8%9B%8B';
+    let activeDevice = { width: 390, height: 844 };
+    let gestureDocument = null;
+    let frameGesture = null;
+    let suppressFrameClickUntil = 0;
+    function isInteractiveTarget(target) {
+      return Boolean(target?.closest?.('button, input, textarea, select, a, [contenteditable="true"]'));
+    }
+    function endFrameGesture(event) {
+      if (!frameGesture || frameGesture.pointerId !== event.pointerId) return;
+      if (frameGesture.moved) suppressFrameClickUntil = performance.now() + 350;
+      frameGesture = null;
+    }
+    function bindFrameGesture() {
+      let doc;
+      try { doc = frame.contentDocument; } catch (error) { return; }
+      if (!doc || doc === gestureDocument) return;
+      gestureDocument = doc;
+      doc.addEventListener('pointerdown', event => {
+        if (event.pointerType !== 'mouse' || event.button !== 0 || isInteractiveTarget(event.target)) return;
+        frameGesture = { pointerId: event.pointerId, lastX: event.clientX, lastY: event.clientY, moved: false };
+        event.target.setPointerCapture?.(event.pointerId);
+      }, true);
+      doc.addEventListener('pointermove', event => {
+        if (!frameGesture || frameGesture.pointerId !== event.pointerId) return;
+        const dx = event.clientX - frameGesture.lastX;
+        const dy = event.clientY - frameGesture.lastY;
+        if (Math.abs(dx) + Math.abs(dy) < 2) return;
+        frameGesture.moved = true;
+        frame.contentWindow?.scrollBy(-dx, -dy);
+        frameGesture.lastX = event.clientX;
+        frameGesture.lastY = event.clientY;
+        event.preventDefault();
+      }, { capture: true, passive: false });
+      doc.addEventListener('pointerup', endFrameGesture, true);
+      doc.addEventListener('pointercancel', endFrameGesture, true);
+      doc.addEventListener('click', event => {
+        if (performance.now() >= suppressFrameClickUntil) return;
+        event.preventDefault();
+        event.stopPropagation();
+      }, true);
+    }
+    function setDevice(width, height) {
+      activeDevice = { width: Number(width), height: Number(height) };
+      viewport.style.width = `${activeDevice.width}px`;
+      viewport.style.height = `${activeDevice.height}px`;
+      deviceLabel.textContent = `${activeDevice.width} × ${activeDevice.height}`;
+      document.querySelectorAll('.device').forEach(button => button.classList.toggle('active', Number(button.dataset.width) === activeDevice.width && Number(button.dataset.height) === activeDevice.height));
+    }
+    function labelForRoute(route) {
+      const button = [...document.querySelectorAll('.route')].find(candidate => candidate.dataset.route === route);
+      return button?.querySelector('strong')?.textContent || '自定义原型';
+    }
+    function loadRoute(route) {
+      const next = String(route || '').trim();
+      if (!next) return;
+      activeRoute = next;
+      urlInput.value = next;
+      routeLabel.textContent = labelForRoute(next);
+      document.querySelectorAll('.route').forEach(button => button.classList.toggle('active', button.dataset.route === next));
+      frame.src = next;
+    }
+    frame.addEventListener('load', bindFrameGesture);
+    document.addEventListener('click', event => {
+      const device = event.target.closest('.device');
+      if (device) { setDevice(device.dataset.width, device.dataset.height); return; }
+      const route = event.target.closest('.route');
+      if (route) { loadRoute(route.dataset.route); return; }
+      const action = event.target.closest('[data-action]')?.dataset.action;
+      if (action === 'load-url') loadRoute(urlInput.value);
+      if (action === 'reload') frame.contentWindow?.location.reload();
+      if (action === 'open-new') window.open(frame.src, '_blank', 'noopener');
+    });
+    setDevice(activeDevice.width, activeDevice.height);
+    loadRoute(activeRoute);
+  </script>
+</body>
+</html>

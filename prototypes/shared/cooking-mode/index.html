@@ -1,0 +1,837 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food-Cook · 烹饪</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #27231f;
+      --muted: #766f67;
+      --paper: #f7f4ee;
+      --panel: #fffdf9;
+      --line: #dcd4c8;
+      --accent: #c94f36;
+      --accent-soft: #f6ded7;
+      --green: #4f8a59;
+      --green-soft: #e5eee1;
+      --blue: #3d73b9;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 28px 28px 70px; color: var(--ink); background: var(--paper); }
+    body:not(.debug-mode) .debug-only, body:not(.debug-mode) .state-inspector { display: none !important; }
+    .debug-mode { padding-right: 300px; }
+    button { cursor: pointer; font: inherit; }
+    button:focus-visible { outline: 3px solid rgba(201, 79, 54, .32); outline-offset: 2px; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 12px; font-size: clamp(32px, 8vw, 52px); line-height: 1.05; letter-spacing: -.045em; }
+    h2 { margin-bottom: 0; font-size: 18px; line-height: 1.2; }
+    .prototype-banner { width: min(100%, 500px); margin: 0 auto 14px; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+    .prototype-banner strong { color: var(--accent); }
+    .app-frame { position: relative; width: min(100%, 500px); min-height: 760px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); box-shadow: 0 18px 60px rgba(61, 47, 35, .12); }
+    .source-flow-trigger {
+      position: fixed;
+      top: 28px;
+      left: 50%;
+      z-index: 31;
+      display: grid;
+      justify-items: center;
+      width: min(100%, 500px);
+      height: 28px;
+      padding: 2px 0 0;
+      transform: translateX(-50%);
+      border: 0;
+      color: var(--muted);
+      background: transparent;
+      cursor: grab;
+      touch-action: none;
+      transition: opacity .18s ease;
+    }
+    .source-flow-trigger-handle { width: 34px; height: 3px; margin-top: 4px; border-radius: 999px; background: #c9c0b5; opacity: .9; }
+    .source-flow-trigger.open { pointer-events: none; opacity: 0; }
+    .source-flow-backdrop {
+      position: fixed;
+      inset: 28px 0 0;
+      z-index: 28;
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(39, 35, 31, .28);
+      transition: opacity .28s ease;
+    }
+    .source-flow-backdrop.open { opacity: 1; pointer-events: auto; }
+    .source-flow-drawer {
+      position: fixed;
+      top: 28px;
+      left: 50%;
+      z-index: 30;
+      display: grid;
+      width: min(100%, 500px);
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 22px 20px 76px;
+      transform: translate(-50%, calc(-100% - 28px));
+      border-bottom: 1px solid var(--line);
+      border-radius: 0 0 22px 22px;
+      background: var(--panel);
+      box-shadow: 0 18px 42px rgba(39, 35, 31, .2);
+      pointer-events: none;
+      transition: transform .28s cubic-bezier(.22,.72,.22,1);
+      will-change: transform;
+      touch-action: pan-y;
+    }
+    .source-flow-drawer.open { transform: translate(-50%, 0); pointer-events: auto; }
+    .source-flow-title { margin-bottom: 15px; }
+    .source-flow-title h2 { margin: 3px 0 7px; }
+    .source-flow-list { display: grid; gap: 7px; }
+    .source-flow-step {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 30px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 11px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      color: var(--muted);
+      background: #f6f2eb;
+      text-align: left;
+    }
+    .source-flow-step:not(:disabled):hover { border-color: #aa9f92; transform: translateY(-1px); }
+    .source-flow-step:disabled { cursor: default; }
+    .source-flow-step.done { color: var(--green); background: var(--green-soft); }
+    .source-flow-step.current { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
+    .source-flow-step-index { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; color: white; background: #958b80; font-size: 12px; font-weight: 800; }
+    .source-flow-step.done .source-flow-step-index { background: var(--green); }
+    .source-flow-step.current .source-flow-step-index { background: var(--accent); }
+    .source-flow-step-copy { min-width: 0; }
+    .source-flow-step-copy strong, .source-flow-step-copy small { display: block; }
+    .source-flow-step-copy small { margin-top: 2px; }
+    .source-flow-close {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      height: 58px;
+      display: grid;
+      place-items: center;
+      padding-top: 8px;
+      border: 0;
+      color: var(--muted);
+      background: var(--panel);
+      user-select: none;
+      touch-action: none;
+    }
+    .source-flow-close-inner { display: grid; justify-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
+    .source-flow-close-handle { width: 44px; height: 5px; border-radius: 999px; background: #c9c0b5; }
+    .app-header { padding: 20px 25px 16px; border-bottom: 1px solid var(--line); }
+    .app-header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .dish-header { font-size: 17px; font-weight: 800; }
+    .content { min-height: 680px; display: flex; flex-direction: column; padding: 30px 25px 112px; }
+    .content-main { display: grid; gap: 15px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 24px; }
+    .spread { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 780; letter-spacing: .08em; text-transform: uppercase; }
+    .execution-surface { display: grid; gap: 15px; min-height: 515px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: white; touch-action: pan-y; overscroll-behavior-x: contain; }
+    .swipe-hint { margin: -4px 0 0; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px; color: var(--muted); background: #fffaf5; font-size: 12px; line-height: 1.35; text-align: center; user-select: none; }
+    .step-kicker { color: var(--muted); font-size: 13px; font-weight: 800; }
+    .step-title { margin-bottom: 0; font-size: clamp(34px, 9vw, 54px); }
+    .step-progress { display: flex; gap: 5px; }
+    .step-progress i { display: block; width: 25px; height: 5px; border-radius: 999px; background: #e5dfd7; }
+    .step-progress i.done { background: var(--blue); }
+    .step-progress i.current { background: var(--green); }
+    .step-progress i.ready { background: #8fbd8d; }
+    .execution-objects { display: flex; flex-wrap: wrap; gap: 7px; }
+    .execution-object { display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+    .execution-object small { color: var(--muted); font-size: 12px; }
+    .execution-object.ingredient { border-color: #a8cdb3; background: #eef8f0; }
+    .execution-object.seasoning { border-color: #e2c18b; background: #fff6e6; }
+    .execution-object.equipment { border-color: #a9c3e3; background: #eef5fd; }
+    .instruction, .done-standard { display: grid; gap: 7px; padding: 14px; border-radius: 12px; }
+    .instruction { background: #f7f4ee; }
+    .done-standard { border: 1px solid #c7ddc2; background: var(--green-soft); }
+    .instruction p, .done-standard p { margin: 0; font-size: 17px; line-height: 1.55; }
+    .timer { display: grid; gap: 9px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fffaf5; }
+    .timer-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; font-weight: 800; }
+    .timer-display { font-variant-numeric: tabular-nums; font-size: 40px; line-height: 1; letter-spacing: .04em; }
+    .timer-display.done { color: var(--accent); }
+    .timer-presets, .timer-actions { display: flex; gap: 7px; flex-wrap: wrap; }
+    .timer-presets button, .timer-actions button { min-height: 35px; padding: 0 10px; font-size: 12px; }
+    .timer-presets button.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .speak { justify-self: start; min-height: 40px; }
+    .parallel-note { display: grid; gap: 4px; padding: 11px 12px; border-left: 3px solid var(--green); color: #3e4e39; background: var(--green-soft); font-size: 13px; line-height: 1.45; }
+    .parallel-note strong { color: var(--ink); }
+    .voice-tools { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .voice-settings { display: grid; gap: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: #fffaf5; }
+    .voice-settings-head, .voice-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 9px; }
+    .voice-settings-head strong { font-size: 13px; }
+    .voice-settings-head button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); background: transparent; }
+    .voice-settings label { display: grid; gap: 4px; color: var(--muted); font-size: 11px; }
+    .voice-settings select { width: 100%; min-height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: white; font-size: 12px; }
+    .voice-settings input[type="range"] { width: 150px; accent-color: var(--accent); }
+    .voice-settings output { min-width: 38px; color: var(--ink); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+    .voice-settings small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+    .voice-setting-actions { display: flex; align-items: center; gap: 6px; }
+    .voice-settings .secondary { min-height: 35px; padding: 0 11px; font-size: 12px; }
+    .primary, .secondary, .ghost { min-height: 44px; padding: 0 16px; border: 1px solid var(--line); border-radius: 11px; font-weight: 720; }
+    .primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .secondary { color: var(--ink); background: white; }
+    .ghost { border-color: transparent; color: var(--muted); background: transparent; }
+    .primary:hover, .secondary:hover, .ghost:hover { border-color: var(--accent); }
+    .complete { display: grid; justify-items: center; gap: 13px; padding: 50px 18px 26px; text-align: center; }
+    .complete-mark { display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; color: white; background: var(--green); font-size: 40px; font-weight: 850; }
+    .complete h1 { margin-bottom: 0; }
+    .personal-record {
+      justify-self: stretch;
+      display: grid;
+      gap: 11px;
+      width: 100%;
+      margin-top: 7px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fffaf5;
+      text-align: left;
+    }
+    .personal-record-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .personal-record-head strong { font-size: 14px; }
+    .personal-record-line { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--muted); font-size: 13px; }
+    .personal-record-line strong { min-width: 0; overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; }
+    .personal-record-line select { min-height: 32px; padding: 0 7px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: white; font-size: 12px; }
+    .personal-record-photo { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .personal-record-photo img { width: 56px; height: 56px; flex: 0 0 56px; object-fit: cover; border: 1px solid var(--line); border-radius: 9px; background: white; }
+    .personal-record-photo-copy { display: grid; gap: 3px; min-width: 0; }
+    .personal-record-photo-copy span { overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+    .personal-record-photo-copy button { justify-self: start; padding: 0; border: 0; color: var(--accent); background: transparent; font-size: 12px; }
+    .personal-record-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .personal-record-actions input[type="file"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+    .personal-record-actions button { min-height: 38px; padding: 0 12px; font-size: 13px; }
+    .personal-record-actions .primary { margin-left: auto; }
+    .personal-record-actions .primary:disabled { border-color: var(--line); color: var(--muted); background: #f2eee8; cursor: default; }
+    .personal-record-help { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .state-inspector { position: fixed; top: 28px; right: 22px; z-index: 50; width: 255px; max-height: calc(100vh - 60px); overflow: auto; border: 1px solid #27231f; border-radius: 12px; color: #f7f4ee; background: #27231f; box-shadow: 0 12px 34px rgba(0,0,0,.2); }
+    .debug-mode .prototype-banner { display: block; }
+    .state-inspector summary { cursor: pointer; padding: 12px 14px; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+    .state-inspector pre { margin: 0; padding: 0 14px 14px; white-space: pre-wrap; word-break: break-word; color: #d9d2c8; font: 11px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; }
+    .empty { padding: 30px 0; color: var(--muted); text-align: center; }
+    @media (max-width: 860px) { body { padding: 18px 18px 80px; } .debug-mode { padding-right: 18px; } .state-inspector { position: static; width: min(100%, 500px); max-height: none; margin: 18px auto 0; } }
+    @media (max-width: 520px) { body { padding: 0 0 60px; background: var(--panel); } .debug-mode { padding-right: 0; } .prototype-banner { margin: 0; padding: 9px 14px; } .app-frame { min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; } .content { min-height: calc(100vh - 73px); padding: 25px 20px 112px; } .app-header { padding-right: 20px; padding-left: 20px; } .execution-surface { min-height: 500px; } .source-flow-trigger { top: 0; } .source-flow-backdrop { inset: 0; } .source-flow-drawer { top: 0; transform: translate(-50%, -100%); } .actions { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; width: min(100%, 500px); margin: 0 auto; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(255,253,249,.94); box-shadow: 0 -5px 14px rgba(61,47,35,.08); backdrop-filter: blur(7px); } }
+  </style>
+</head>
+<body>
+  <div class="prototype-banner debug-only"><strong>PROTOTYPE</strong> · Food-Cook · 共用烹饪执行层</div>
+  <main id="prototype"></main>
+  <details class="state-inspector debug-only" open>
+    <summary>当前执行会话</summary>
+    <pre id="state-output"></pre>
+  </details>
+  <script src="../data-contract.js"></script>
+  <script>
+    const query = new URLSearchParams(window.location.search);
+    document.body.classList.toggle('debug-mode', query.get('debug') === '1');
+    const dataContract = window.FoodCookDataContract;
+    const FALLBACK_STEPS = [
+      { title: '处理食材', notes: '番茄切块，鸡蛋打散。', doneWhen: '番茄块大小接近，蛋液混合均匀。', items: [] },
+      { title: '炒鸡蛋', notes: '锅中加入食用油，倒入蛋液并推动成块。', doneWhen: '鸡蛋完全凝固，仍保持柔软。', items: [] },
+      { title: '炒番茄', notes: '盛出鸡蛋，番茄入锅并逐渐形成汁液。', doneWhen: '番茄软化，出现能包裹鸡蛋的汁液。', items: [] },
+      { title: '合并调味', notes: '鸡蛋回锅，与番茄混合并分次调味。', doneWhen: '汁液均匀包裹鸡蛋，味道达到个人偏好。', items: [] }
+    ];
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
+    }
+    function sourceClass(sourceType) {
+      if (sourceType === 'ingredient') return 'ingredient';
+      if (sourceType === 'seasoning') return 'seasoning';
+      if (sourceType === 'equipment') return 'equipment';
+      return '';
+    }
+    function normalizeItem(item) {
+      if (typeof item === 'string') return { label: item, value: '', sourceType: '' };
+      return { label: item?.label || item?.name || '对象', value: item?.measurement?.value || item?.value || '', sourceType: item?.sourceType || item?.category || '' };
+    }
+    function canonicalStepId(step, index) { return String(step?.id || step?.groupId || `step-${index + 1}`); }
+    function normalizeStep(step, index, allSteps = []) {
+      const id = canonicalStepId(step, index);
+      const aliases = new Map();
+      allSteps.forEach((candidate, candidateIndex) => {
+        const canonical = canonicalStepId(candidate, candidateIndex);
+        if (candidate?.id) aliases.set(String(candidate.id), canonical);
+        if (candidate?.groupId) aliases.set(String(candidate.groupId), canonical);
+      });
+      const fallback = index ? [canonicalStepId(allSteps[index - 1], index - 1)] : [];
+      const rawDependencies = Array.isArray(step?.dependsOn) ? step.dependsOn : fallback;
+      const dependsOn = [...new Set(rawDependencies.map(dependency => aliases.get(String(dependency)) || String(dependency)).filter(dependency => dependency && dependency !== id && allSteps.some((candidate, candidateIndex) => canonicalStepId(candidate, candidateIndex) === dependency)))];
+      if (Array.isArray(step)) return { id, groupId: id, dependsOn, title: step[0] || `第 ${index + 1} 步`, notes: step[1] || '按本步对象完成操作。', doneWhen: step[2] || '根据食材状态判断完成。', items: [] };
+      return { id, groupId: step?.groupId || id, dependsOn, title: step?.title || step?.label || `第 ${index + 1} 步`, notes: step?.notes || step?.detail || '按本步对象完成操作。', doneWhen: step?.doneWhen || step?.target || '根据食材状态判断完成。', items: Array.isArray(step?.items) ? step.items.map(normalizeItem) : [] };
+    }
+    function parseSteps() {
+      const raw = query.get('steps');
+      if (!raw) return FALLBACK_STEPS.map((step, index, allSteps) => normalizeStep(step, index, allSteps));
+      try {
+        const steps = JSON.parse(raw);
+        return Array.isArray(steps) && steps.length ? steps.map((step, index) => normalizeStep(step, index, steps)) : FALLBACK_STEPS.map((step, index, allSteps) => normalizeStep(step, index, allSteps));
+      } catch (error) {
+        return FALLBACK_STEPS.map((step, index, allSteps) => normalizeStep(step, index, allSteps));
+      }
+    }
+    const intent = ['eat', 'remix', 'tutorial'].includes(query.get('intent')) ? query.get('intent') : 'tutorial';
+    const role = query.get('role') || (intent === 'tutorial' ? 'authorValidation' : 'cook');
+    const sourceFlow = query.get('flow') === 'p01' && query.get('return') ? 'p01' : null;
+    const sourceFlowStages = [
+      { id: 'S10', label: '确认食材', summary: '补充或删减手边食材' },
+      { id: 'S15', label: '选择方向', summary: '调整这顿饭的方向' },
+      { id: 'S11', label: '查看推荐', summary: '重新查看匹配料理' },
+      { id: 'S12', label: '确认料理', summary: '回到当前料理详情' },
+      { id: 'S20', label: '分步烹饪', summary: '正在执行当前料理' }
+    ];
+    const PERSONAL_RECORDS_KEY = 'food-cook:personal-records';
+    const MAX_RECORD_PHOTO_BYTES = 3 * 1024 * 1024;
+    const MEAL_SLOTS = [
+      { id: 'breakfast', label: '早饭' },
+      { id: 'lunch', label: '午饭' },
+      { id: 'dinner', label: '晚饭' }
+    ];
+    function formatRecordDate(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+    function defaultMealSlot(date) {
+      const hour = date.getHours();
+      return hour < 11 ? 'breakfast' : hour < 16 ? 'lunch' : 'dinner';
+    }
+    function mealSlotLabel(id) {
+      return MEAL_SLOTS.find(slot => slot.id === id)?.label || '晚饭';
+    }
+    function initialPersonalRecord() {
+      const now = new Date();
+      return { date: formatRecordDate(now), mealSlot: defaultMealSlot(now), photo: null, id: null, saved: false };
+    }
+    const executionSteps = parseSteps();
+    const requestedStep = Number(query.get('step'));
+    const initialStepIndex = Number.isFinite(requestedStep)
+      ? Math.min(Math.max(requestedStep, 0), executionSteps.length - 1)
+      : 0;
+    const state = {
+      intent,
+      role,
+      source: query.get('source') || 'recipeVersion',
+      sourceLabel: query.get('sourceLabel') || query.get('dish') || '番茄炒蛋',
+      dish: query.get('dish') || '番茄炒蛋',
+      personalRecord: initialPersonalRecord(),
+      steps: executionSteps,
+      stepIndex: initialStepIndex,
+      completedSteps: [],
+      completedStepIds: [],
+      complete: false,
+      sourceFlowOpen: false,
+      voiceSettings: { open: false, name: '', rate: .92 },
+      timer: { duration: 0, remaining: 0, running: false, lastTick: 0 },
+      lastAction: 'execution_opened'
+    };
+    const root = document.getElementById('prototype');
+    const stateOutput = document.getElementById('state-output');
+    let timerInterval = null;
+    let swipeGesture = null;
+    const VOICE_PREFERENCE_KEY = 'food-cook:voice-preference';
+    let speechVoices = [];
+    function loadVoicePreference() {
+      try {
+        const preference = JSON.parse(localStorage.getItem(VOICE_PREFERENCE_KEY) || '{}');
+        state.voiceSettings = { ...state.voiceSettings, name: String(preference.name || ''), rate: Math.min(1.1, Math.max(.75, Number(preference.rate) || .92)) };
+      } catch (error) { /* browser storage is optional */ }
+    }
+    function persistVoicePreference() {
+      try { localStorage.setItem(VOICE_PREFERENCE_KEY, JSON.stringify({ name: state.voiceSettings.name, rate: state.voiceSettings.rate })); } catch (error) { /* ignore unavailable storage */ }
+    }
+    function refreshSpeechVoices() {
+      if (!window.speechSynthesis) return;
+      speechVoices = window.speechSynthesis.getVoices().slice();
+      if (state.voiceSettings.open) render();
+    }
+    function voiceScore(voice) {
+      const lang = String(voice.lang || '').toLowerCase();
+      const name = String(voice.name || '').toLowerCase();
+      let score = lang.startsWith('zh-cn') ? 60 : lang.startsWith('zh') ? 45 : 0;
+      if (/google|ting-ting|sin-ji|huihui|yaoyao|kangkang|普通话|mandarin|chinese/.test(name)) score += 25;
+      if (/espeak|desktop|david|zira/.test(name)) score -= 20;
+      return score;
+    }
+    function preferredSpeechVoice() {
+      const selected = speechVoices.find(voice => voice.name === state.voiceSettings.name);
+      if (selected) return selected;
+      return speechVoices.filter(voice => /^zh(?:-|$)/i.test(voice.lang || '')).sort((a, b) => voiceScore(b) - voiceScore(a))[0] || speechVoices.sort((a, b) => voiceScore(b) - voiceScore(a))[0] || null;
+    }
+    function voiceLabel(voice) { return `${voice.name || '系统音色'} · ${voice.lang || '未知语言'}`; }
+    function voiceOptionsMarkup() {
+      if (!speechVoices.length) return '<option value="">自动选择（系统默认）</option>';
+      const voices = [...speechVoices].sort((a, b) => voiceScore(b) - voiceScore(a) || voiceLabel(a).localeCompare(voiceLabel(b)));
+      return `<option value="">自动选择（优先中文）</option>${voices.map(voice => `<option value="${escapeHtml(voice.name)}" ${voice.name === state.voiceSettings.name ? 'selected' : ''}>${escapeHtml(voiceLabel(voice))}</option>`).join('')}`;
+    }
+    function voiceSettingsMarkup() {
+      if (!state.voiceSettings.open) return '';
+      const active = preferredSpeechVoice();
+      const voiceNote = active ? `当前：${voiceLabel(active)}` : '当前浏览器还没有返回可选音色；将使用系统默认。';
+      return `<section class="voice-settings" aria-label="声音设置"><div class="voice-settings-head"><strong>声音设置</strong><button data-action="close-voice-settings" aria-label="关闭声音设置">×</button></div><label>音色<select data-voice-field="name">${voiceOptionsMarkup()}</select></label><div class="voice-setting-row"><label for="voice-rate">语速</label><input id="voice-rate" type="range" min="0.75" max="1.1" step="0.05" value="${state.voiceSettings.rate}" data-voice-field="rate"><output for="voice-rate">${state.voiceSettings.rate.toFixed(2)}×</output></div><div class="voice-setting-row"><small>${escapeHtml(voiceNote)}</small><div class="voice-setting-actions"><button class="secondary" data-action="preview-voice">试听</button><button class="ghost" data-action="stop-speech">停止</button></div></div><small>音色由当前设备和浏览器提供；手机上通常比电脑更自然，正式版本可接入专业 TTS。</small></section>`;
+    }
+    function toggleVoiceSettings() { state.voiceSettings.open = !state.voiceSettings.open; state.lastAction = state.voiceSettings.open ? 'voice_settings_opened' : 'voice_settings_closed'; render(); }
+    function closeVoiceSettings() { state.voiceSettings.open = false; state.lastAction = 'voice_settings_closed'; render(); }
+    function stopSpeech() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      state.lastAction = 'speech_stopped';
+    }
+    function speakText(text, action = 'step_spoken') {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { showToast('当前浏览器不支持语音提示'); return false; }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const voice = preferredSpeechVoice();
+      if (voice) utterance.voice = voice;
+      utterance.lang = voice?.lang || 'zh-CN';
+      utterance.rate = state.voiceSettings.rate;
+      window.speechSynthesis.speak(utterance);
+      state.lastAction = action;
+      return true;
+    }
+    function previewVoice() {
+      const active = preferredSpeechVoice();
+      if (!active && !speechVoices.length) showToast('当前浏览器还没有可选音色，将使用系统默认');
+      speakText('这是语音提示试听。', 'voice_previewed');
+    }
+    if (window.speechSynthesis) {
+      loadVoicePreference();
+      refreshSpeechVoices();
+      window.speechSynthesis.addEventListener?.('voiceschanged', refreshSpeechVoices);
+    }
+    state.stepIndex = initialReadyStepIndex(initialStepIndex);
+
+    function stepIdAt(index) { return state.steps[index]?.id || `step-${index + 1}`; }
+    function stepIndexById(id) { return state.steps.findIndex((step, index) => stepIdAt(index) === String(id)); }
+    function dependencyIndices(index) {
+      const step = state.steps[index];
+      if (!step) return [];
+      return [...new Set((step.dependsOn || []).map(stepIndexById).filter(dependencyIndex => dependencyIndex >= 0 && dependencyIndex !== index))];
+    }
+    function isStepComplete(index) { return state.completedStepIds.includes(stepIdAt(index)); }
+    function missingDependencyIndices(index) { return dependencyIndices(index).filter(dependencyIndex => !isStepComplete(dependencyIndex)); }
+    function isStepReady(index) { return Boolean(state.steps[index]) && !isStepComplete(index) && missingDependencyIndices(index).length === 0; }
+    function readyStepIndices() { return state.steps.map((_, index) => index).filter(isStepReady); }
+    function syncCompletedIndexes() {
+      state.completedSteps = state.steps.map((_, index) => index).filter(isStepComplete);
+    }
+    function initialReadyStepIndex(preferredIndex) {
+      if (isStepReady(preferredIndex)) return preferredIndex;
+      return readyStepIndices()[0] ?? Math.min(Math.max(preferredIndex, 0), state.steps.length - 1);
+    }
+    function nextReadyStepIndex(fromIndex) {
+      const ready = readyStepIndices();
+      return ready.find(index => index > fromIndex) ?? ready[0] ?? -1;
+    }
+    function parallelSiblings(index) {
+      const dependencies = dependencyIndices(index).map(stepIdAt).sort();
+      return state.steps.map((_, candidateIndex) => candidateIndex).filter(candidateIndex => candidateIndex !== index && isStepReady(candidateIndex) && dependencyIndices(candidateIndex).map(stepIdAt).sort().join('|') === dependencies.join('|'));
+    }
+    function graphContextMarkup(index) {
+      const dependencies = dependencyIndices(index);
+      const missing = missingDependencyIndices(index);
+      const siblings = parallelSiblings(index);
+      const downstreamMerges = state.steps.map((_, candidateIndex) => candidateIndex).filter(candidateIndex => dependencyIndices(candidateIndex).length > 1 && dependencyIndices(candidateIndex).includes(index));
+      const parts = [];
+      if (dependencies.length > 1) {
+        const missingLabels = missing.map(dependencyIndex => state.steps[dependencyIndex]?.title).filter(Boolean);
+        parts.push(`<strong>汇合步骤</strong><span>${missingLabels.length ? `还需完成：${missingLabels.map(escapeHtml).join('、')}` : '前置分支已完成，可以继续。'}</span>`);
+      } else if (siblings.length) {
+        parts.push(`<strong>并行分支</strong><span>本步可与${siblings.map(siblingIndex => escapeHtml(state.steps[siblingIndex].title)).join('、')}分别完成。</span>`);
+      }
+      if (downstreamMerges.length) parts.push(`<span>完成后将进入“${escapeHtml(state.steps[downstreamMerges[0]].title)}”汇合。</span>`);
+      return parts.length ? `<div class="parallel-note" role="status">${parts.join('')}</div>` : '';
+    }
+
+    function formatTimer(seconds) {
+      const safe = Math.max(0, Number(seconds) || 0);
+      return `${String(Math.floor(safe / 60)).padStart(2, '0')}:${String(safe % 60).padStart(2, '0')}`;
+    }
+    function clearTimer() {
+      if (timerInterval) window.clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    function syncTimerDisplay() {
+      const display = document.getElementById('timer-display');
+      if (!display) return;
+      display.textContent = state.timer.duration ? formatTimer(state.timer.remaining) : '未设定';
+      display.classList.toggle('done', Boolean(state.timer.duration && state.timer.remaining === 0 && !state.timer.running));
+      const start = document.querySelector('[data-action="timer-start"]');
+      const pause = document.querySelector('[data-action="timer-pause"]');
+      if (start) start.disabled = !state.timer.duration || state.timer.running;
+      if (pause) pause.disabled = !state.timer.running;
+    }
+    function tickTimer() {
+      if (!state.timer.running) return;
+      const elapsed = Math.floor((Date.now() - state.timer.lastTick) / 1000);
+      if (elapsed <= 0) return;
+      state.timer.remaining = Math.max(0, state.timer.duration - elapsed);
+      syncTimerDisplay();
+      if (!state.timer.remaining) {
+        clearTimer();
+        state.timer.running = false;
+        state.timer.lastTick = 0;
+        state.lastAction = 'timer_finished';
+        showToast('计时结束，可以检查完成标准');
+      }
+    }
+    function setTimer(duration) {
+      clearTimer();
+      const seconds = Math.max(0, Number(duration) || 0);
+      state.timer = { duration: seconds, remaining: seconds, running: false, lastTick: 0 };
+      state.lastAction = `timer_set:${seconds}`;
+      render();
+    }
+    function startTimer() {
+      if (!state.timer.duration) { showToast('先选择一个计时时长'); return; }
+      if (!state.timer.remaining) state.timer.remaining = state.timer.duration;
+      state.timer.running = true;
+      state.timer.lastTick = Date.now();
+      clearTimer();
+      timerInterval = window.setInterval(tickTimer, 250);
+      state.lastAction = 'timer_started';
+      render();
+    }
+    function pauseTimer() {
+      if (!state.timer.running) return;
+      tickTimer();
+      state.timer.running = false;
+      state.timer.lastTick = 0;
+      clearTimer();
+      state.lastAction = 'timer_paused';
+      render();
+    }
+    function resetTimer() {
+      clearTimer();
+      const duration = state.timer.duration || 0;
+      state.timer = { duration, remaining: duration, running: false, lastTick: 0 };
+      state.lastAction = 'timer_reset';
+      render();
+    }
+    function currentStep() { return state.steps[state.stepIndex] || null; }
+    function speakStep() {
+      const step = currentStep();
+      if (!step) return;
+      speakText(`${step.title}。${step.notes}。完成标准：${step.doneWhen}`);
+    }
+    function completeStep() {
+      if (state.complete || !currentStep()) return;
+      if (!isStepReady(state.stepIndex)) {
+        const missing = missingDependencyIndices(state.stepIndex).map(index => state.steps[index]?.title).filter(Boolean);
+        showToast(missing.length ? `请先完成：${missing.join('、')}` : '当前步骤还不能开始');
+        return;
+      }
+      clearTimer();
+      state.completedStepIds = [...new Set([...state.completedStepIds, stepIdAt(state.stepIndex)])];
+      syncCompletedIndexes();
+      if (state.completedStepIds.length >= state.steps.length) {
+        state.complete = true;
+        state.lastAction = 'execution_completed';
+        render();
+        return;
+      }
+      const nextIndex = nextReadyStepIndex(state.stepIndex);
+      if (nextIndex < 0) {
+        state.lastAction = `step_completed:${state.stepIndex}`;
+        showToast('本步已完成，等待其他分支完成后继续');
+        render();
+        return;
+      }
+      state.stepIndex = nextIndex;
+      state.timer = { duration: 0, remaining: 0, running: false, lastTick: 0 };
+      state.lastAction = `step_completed:${state.stepIndex}`;
+      render();
+    }
+    function moveStep(direction) {
+      if (state.complete) return;
+      if (direction > 0 && !isStepComplete(state.stepIndex)) { showToast('先完成当前步骤'); return; }
+      const next = direction < 0
+        ? state.stepIndex - 1
+        : nextReadyStepIndex(state.stepIndex);
+      if (next < 0) { showToast(direction < 0 ? '已经是第一步' : '没有可执行的下一步'); return; }
+      if (direction > 0 && !isStepReady(next)) { showToast('该步骤的前置分支尚未完成'); return; }
+      clearTimer();
+      state.stepIndex = next;
+      state.timer = { duration: 0, remaining: 0, running: false, lastTick: 0 };
+      state.lastAction = `step_navigated:${direction < 0 ? 'previous' : 'next'}`;
+      render();
+    }
+    function returnToSource(result, stage = '') {
+      clearTimer();
+      const returnPath = query.get('return');
+      if (!returnPath) { window.history.back(); return; }
+      try {
+        const target = new URL(returnPath, window.location.href);
+        target.searchParams.set('resume', 'cooking');
+        target.searchParams.set('result', result);
+        target.searchParams.set('step', String(state.stepIndex));
+        if (stage) target.searchParams.set('stage', stage);
+        window.location.href = target.href;
+      } catch (error) {
+        window.location.href = returnPath;
+      }
+    }
+    function showToast(message) {
+      const existing = document.querySelector('.toast');
+      existing?.remove();
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      toast.textContent = message;
+      Object.assign(toast.style, { position: 'fixed', left: '50%', bottom: '24px', zIndex: 80, transform: 'translateX(-50%)', maxWidth: 'calc(100vw - 32px)', padding: '10px 14px', borderRadius: '9px', color: 'white', background: '#27231f', fontSize: '13px' });
+      document.body.appendChild(toast);
+      window.setTimeout(() => toast.remove(), 2600);
+    }
+    function timerMarkup() {
+      const timer = state.timer;
+      return `<section class="timer" aria-label="步骤计时器"><div class="timer-head"><span>计时器</span><small>${timer.running ? '进行中' : timer.duration ? '已暂停' : '可选'}</small></div><strong id="timer-display" class="timer-display ${timer.duration && timer.remaining === 0 && !timer.running ? 'done' : ''}">${timer.duration ? formatTimer(timer.remaining) : '未设定'}</strong><div class="timer-presets">${[60, 180, 300].map(seconds => `<button class="secondary ${timer.duration === seconds ? 'active' : ''}" data-action="timer-set" data-seconds="${seconds}">${seconds / 60} 分钟</button>`).join('')}</div><div class="timer-actions"><button class="ghost" data-action="timer-start" ${!timer.duration || timer.running ? 'disabled' : ''}>开始</button><button class="ghost" data-action="timer-pause" ${timer.running ? '' : 'disabled'}>暂停</button><button class="ghost" data-action="timer-reset" ${timer.duration ? '' : 'disabled'}>重置</button></div></section>`;
+    }
+    function objectsMarkup(step) {
+      if (!step?.items?.length) return '';
+      return `<div class="execution-objects">${step.items.map(item => `<span class="execution-object ${sourceClass(item.sourceType)}"><strong>${escapeHtml(item.label)}</strong>${item.value ? `<small>${escapeHtml(item.value)}</small>` : ''}</span>`).join('')}</div>`;
+    }
+    function progressMarkup() {
+      return `<div class="step-progress" aria-label="烹饪进度">${state.steps.map((_, index) => `<i class="${isStepComplete(index) ? 'done' : index === state.stepIndex && !state.complete ? 'current' : isStepReady(index) ? 'ready' : ''}" title="${escapeHtml(state.steps[index].title)}"></i>`).join('')}</div>`;
+    }
+    function personalRecordMarkup() {
+      const record = state.personalRecord;
+      const options = MEAL_SLOTS.map(slot => `<option value="${slot.id}" ${slot.id === record.mealSlot ? 'selected' : ''}>${slot.label}</option>`).join('');
+      const photoMarkup = record.photo
+        ? `<div class="personal-record-photo"><img src="${escapeHtml(record.photo.dataUrl)}" alt="本次料理照片"><div class="personal-record-photo-copy"><span title="${escapeHtml(record.photo.name || '已添加成品图')}">${escapeHtml(record.photo.name || '已添加成品图')}</span><button type="button" data-action="clear-record-photo">移除图片</button></div></div>`
+        : '';
+      const status = record.saved ? '已保存' : '可选';
+      const help = record.saved ? '已写入个人记录，可继续替换图片后再次保存。' : '保存后写入个人记录：日期 · 早/午/晚饭 · 菜名。';
+      return `<section class="personal-record" aria-label="个人记录"><div class="personal-record-head"><strong>保存到个人记录</strong><span class="muted small">${status}</span></div><div class="personal-record-line"><span>${escapeHtml(record.date)}</span><span aria-hidden="true">·</span><select data-record-meal aria-label="选择用餐时段">${options}</select><span aria-hidden="true">·</span><strong title="${escapeHtml(state.dish)}">${escapeHtml(state.dish)}</strong></div>${photoMarkup}<div class="personal-record-actions"><input id="record-photo" type="file" accept="image/*" capture="environment" data-record-photo="true"><button class="secondary" type="button" data-action="pick-record-photo">拍照 / 上传图片</button><button class="primary" type="button" data-action="save-personal-record" ${record.saved ? 'disabled' : ''}>${record.saved ? '已保存' : '保存记录'}</button></div><p class="personal-record-help">${help}</p></section>`;
+    }
+    function setRecordMealSlot(value) {
+      if (!MEAL_SLOTS.some(slot => slot.id === value)) return;
+      state.personalRecord.mealSlot = value;
+      state.personalRecord.saved = false;
+      state.lastAction = `personal_record_meal_slot:${value}`;
+      render();
+    }
+    function readRecordPhoto(file) {
+      if (!file) return;
+      if (!file.type?.startsWith('image/')) { showToast('请选择图片文件'); return; }
+      if (file.size > MAX_RECORD_PHOTO_BYTES) { showToast('图片请控制在 3MB 以内'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || '');
+        if (!dataUrl.startsWith('data:image/')) { showToast('图片读取失败，请换一张图片重试。'); return; }
+        state.personalRecord.photo = { name: file.name, dataUrl };
+        state.personalRecord.saved = false;
+        state.lastAction = 'personal_record_photo_added';
+        render();
+      };
+      reader.onerror = () => showToast('图片读取失败，请换一张图片重试。');
+      reader.readAsDataURL(file);
+    }
+    function clearRecordPhoto() {
+      state.personalRecord.photo = null;
+      state.personalRecord.saved = false;
+      state.lastAction = 'personal_record_photo_cleared';
+      render();
+    }
+    function savePersonalRecord() {
+      const draft = state.personalRecord;
+      const now = new Date();
+      const entry = dataContract.normalizePersonalMealRecord({
+        id: draft.id || `meal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        date: draft.date,
+        mealSlot: draft.mealSlot,
+        meal: mealSlotLabel(draft.mealSlot),
+        dish: state.dish,
+        photo: draft.photo?.dataUrl || null,
+        photoName: draft.photo?.name || '',
+        createdAt: draft.createdAt || now.toISOString(),
+        updatedAt: now.toISOString()
+      });
+      try {
+        const parsed = JSON.parse(localStorage.getItem(PERSONAL_RECORDS_KEY) || '[]');
+        const records = dataContract.normalizePersonalRecordsStorage(parsed).records;
+        const existingIndex = records.findIndex(record => record?.id === entry.id || (!draft.id && record?.date === entry.date && record?.mealSlot === entry.mealSlot && record?.dish === entry.dish));
+        if (existingIndex >= 0) {
+          const existing = records[existingIndex];
+          entry.id = existing?.id || entry.id;
+          records[existingIndex] = { ...existing, ...entry };
+        } else records.unshift(entry);
+        localStorage.setItem(PERSONAL_RECORDS_KEY, JSON.stringify({ schemaVersion: dataContract.SCHEMA_VERSION, records: records.slice(0, 100) }));
+      } catch (error) {
+        state.lastAction = 'personal_record_save_failed';
+        showToast('记录保存失败，请稍后再试。');
+        return;
+      }
+      state.personalRecord = { ...draft, id: entry.id, saved: true, createdAt: entry.createdAt, savedAt: entry.updatedAt };
+      state.lastAction = 'personal_record_saved';
+      render();
+      showToast('已保存到个人记录');
+    }
+    function completeMarkup() {
+      const record = intent === 'eat' ? personalRecordMarkup() : '';
+      return `<div class="complete"><div class="complete-mark">✓</div><h1>已完成</h1>${record}</div>`;
+    }
+    function sourceFlowRows() {
+      const currentIndex = sourceFlowStages.length - 1;
+      return sourceFlowStages.map((stage, index) => {
+        const current = index === currentIndex;
+        const status = current ? 'current' : 'done';
+        const number = current ? String(index + 1) : '✓';
+        const summary = current ? `第 ${state.stepIndex + 1} / ${state.steps.length} 步` : stage.summary;
+        return `<button type="button" class="source-flow-step ${status}" ${current ? 'disabled' : `data-action="return-source-stage" data-stage="${stage.id}"`}><span class="source-flow-step-index">${number}</span><span class="source-flow-step-copy"><strong>${escapeHtml(stage.label)}</strong><small>${escapeHtml(summary)}</small></span><span class="small">${current ? '当前' : '可返回'}</span></button>`;
+      }).join('');
+    }
+    function sourceFlowMarkup() {
+      if (!sourceFlow) return '';
+      const open = state.sourceFlowOpen;
+      return `<button class="source-flow-trigger ${open ? 'open' : ''}" type="button" data-action="toggle-source-flow" aria-label="打开返回导航" aria-expanded="${open}"><span class="source-flow-trigger-handle" aria-hidden="true"></span></button><div class="source-flow-backdrop ${open ? 'open' : ''}" data-action="close-source-flow"></div><aside class="source-flow-drawer ${open ? 'open' : ''}" aria-label="返回吃饭流程" aria-hidden="${!open}"><div class="source-flow-title"><span class="eyebrow">返回流程</span><h2>这顿饭的全部流程</h2><p class="muted small">查看时会保留当前执行进度；修改食材或方向会重新计算后续内容，已经下锅的动作不能撤回。</p></div><div class="source-flow-list">${sourceFlowRows()}</div><button class="source-flow-close" type="button" data-action="toggle-source-flow" aria-expanded="${open}"><span class="source-flow-close-inner"><span class="source-flow-close-handle" aria-hidden="true"></span><span>向上推或点击收起</span></span></button></aside>`;
+    }
+    function render() {
+      const step = currentStep();
+      const header = `<header class="app-header"><div class="app-header-top"><div class="dish-header">${escapeHtml(state.dish)}</div></div></header>`;
+      const body = state.complete
+        ? completeMarkup()
+        : !step
+          ? '<div class="empty">没有可执行的步骤。</div>'
+          : `<section class="execution-surface" data-swipe-surface="true" aria-label="第 ${state.stepIndex + 1} 步烹饪区"><div class="spread"><span class="step-kicker">第 ${state.stepIndex + 1} 步 / ${state.steps.length}</span>${progressMarkup()}</div><div class="swipe-hint" role="note">← 左划上一步　·　右划下一步 →</div><h1 class="step-title">${escapeHtml(step.title)}</h1>${graphContextMarkup(state.stepIndex)}${objectsMarkup(step)}<section class="instruction"><h2>具体操作</h2><p>${escapeHtml(step.notes)}</p></section><section class="done-standard"><h2>完成标准</h2><p>${escapeHtml(step.doneWhen)}</p></section>${timerMarkup()}<div class="voice-tools"><button class="secondary speak" data-action="speak">听一遍提示</button><button class="ghost" data-action="toggle-voice-settings">声音</button></div>${voiceSettingsMarkup()}</section>`;
+      const footer = state.complete
+        ? `<button class="${intent === 'eat' ? 'ghost' : 'primary'}" data-action="return-complete">返回</button>`
+        : `<button class="secondary" data-action="return-paused">退出</button><button class="ghost" data-action="previous" ${state.stepIndex <= 0 ? 'disabled' : ''}>上一步</button><button class="primary" data-action="complete-step" ${isStepReady(state.stepIndex) ? '' : 'disabled'}>${state.completedStepIds.includes(stepIdAt(state.stepIndex)) ? '已完成' : state.completedStepIds.length === state.steps.length - 1 ? '完成这一步' : '完成并继续'}</button>`;
+      root.innerHTML = `${sourceFlowMarkup()}${header}<div class="content"><div class="content-main">${body}</div><div class="actions">${footer}</div></div>`;
+      stateOutput.textContent = JSON.stringify({ ...state, returnPath: query.get('return') || null }, null, 2);
+    }
+    let sourceFlowGesture = null;
+    let ignoreNextSourceFlowClick = false;
+    function setSourceFlow(open, action) {
+      state.sourceFlowOpen = Boolean(open);
+      state.lastAction = action;
+      render();
+    }
+    document.addEventListener('pointerdown', event => {
+      const zone = event.target.closest('.source-flow-trigger, .source-flow-close');
+      if (!sourceFlow || !zone) return;
+      const drawer = document.querySelector('.source-flow-drawer');
+      if (!drawer) return;
+      zone.setPointerCapture?.(event.pointerId);
+      const height = drawer.getBoundingClientRect().height;
+      drawer.style.transition = 'none';
+      const topInset = window.matchMedia?.('(max-width: 520px)').matches ? 0 : 28;
+      sourceFlowGesture = {
+        pointerId: event.pointerId,
+        startY: event.clientY,
+        startOpen: state.sourceFlowOpen,
+        drawer,
+        closedOffset: -height - topInset,
+        moved: 0
+      };
+    });
+    document.addEventListener('pointermove', event => {
+      if (!sourceFlowGesture || event.pointerId !== sourceFlowGesture.pointerId) return;
+      const delta = event.clientY - sourceFlowGesture.startY;
+      sourceFlowGesture.moved = delta;
+      const base = sourceFlowGesture.startOpen ? 0 : sourceFlowGesture.closedOffset;
+      const translate = Math.max(sourceFlowGesture.closedOffset, Math.min(0, base + delta));
+      sourceFlowGesture.drawer.style.transform = `translate(-50%, ${translate}px)`;
+      event.preventDefault();
+    }, { capture: true, passive: false });
+    document.addEventListener('pointerup', event => {
+      if (!sourceFlowGesture || event.pointerId !== sourceFlowGesture.pointerId) return;
+      const { startOpen, moved, drawer } = sourceFlowGesture;
+      const wasTap = Math.abs(moved) <= 8;
+      ignoreNextSourceFlowClick = !wasTap;
+      sourceFlowGesture = null;
+      if (!startOpen && moved > 62) setSourceFlow(true, 'source_flow_pulled_open');
+      else if (startOpen && moved < -62) setSourceFlow(false, 'source_flow_pushed_closed');
+      else {
+        drawer.style.transition = '';
+        drawer.style.transform = '';
+      }
+    });
+    document.addEventListener('pointercancel', event => {
+      if (sourceFlowGesture?.pointerId !== event.pointerId) return;
+      sourceFlowGesture.drawer.style.transition = '';
+      sourceFlowGesture.drawer.style.transform = '';
+      sourceFlowGesture = null;
+    });
+    document.addEventListener('click', event => {
+      const button = event.target.closest('[data-action]');
+      if (!button) return;
+      const action = button.dataset.action;
+      if (action === 'toggle-source-flow') {
+        if (ignoreNextSourceFlowClick) { ignoreNextSourceFlowClick = false; return; }
+        setSourceFlow(!state.sourceFlowOpen, state.sourceFlowOpen ? 'source_flow_clicked_closed' : 'source_flow_clicked_open');
+      }
+      if (action === 'close-source-flow') setSourceFlow(false, 'source_flow_backdrop_closed');
+      if (action === 'return-source-stage') {
+        const stage = button.dataset.stage;
+        if (sourceFlowStages.some(candidate => candidate.id === stage && candidate.id !== 'S20')) returnToSource('paused', stage);
+      }
+      if (action === 'timer-set') setTimer(button.dataset.seconds);
+      if (action === 'timer-start') startTimer();
+      if (action === 'timer-pause') pauseTimer();
+      if (action === 'timer-reset') resetTimer();
+      if (action === 'speak') speakStep();
+      if (action === 'toggle-voice-settings') toggleVoiceSettings();
+      if (action === 'close-voice-settings') closeVoiceSettings();
+      if (action === 'preview-voice') previewVoice();
+      if (action === 'stop-speech') stopSpeech();
+      if (action === 'previous') moveStep(-1);
+      if (action === 'complete-step') completeStep();
+      if (action === 'pick-record-photo') document.getElementById('record-photo')?.click();
+      if (action === 'clear-record-photo') clearRecordPhoto();
+      if (action === 'save-personal-record') savePersonalRecord();
+      if (action === 'return-paused') returnToSource('paused');
+      if (action === 'return-complete') returnToSource('completed');
+    });
+    document.addEventListener('change', event => {
+      const target = event.target;
+      if (target?.matches?.('[data-record-meal]')) {
+        setRecordMealSlot(target.value);
+        return;
+      }
+      if (target?.matches?.('[data-record-photo]')) {
+        const file = target.files?.[0];
+        target.value = '';
+        readRecordPhoto(file);
+        return;
+      }
+      if (target?.dataset?.voiceField === 'name') {
+        state.voiceSettings.name = target.value;
+        persistVoicePreference();
+        state.lastAction = 'voice_name_changed';
+        render();
+      }
+    });
+    document.addEventListener('input', event => {
+      const target = event.target;
+      if (target?.dataset?.voiceField !== 'rate') return;
+      state.voiceSettings.rate = Math.min(1.1, Math.max(.75, Number(target.value) || .92));
+      persistVoicePreference();
+      const output = document.querySelector('.voice-settings output');
+      if (output) output.textContent = `${state.voiceSettings.rate.toFixed(2)}×`;
+    });
+    document.addEventListener('pointerdown', event => {
+      const surface = event.target.closest('[data-swipe-surface]');
+      if (!surface || event.target.closest('button, input, textarea, select, a')) return;
+      surface.setPointerCapture?.(event.pointerId);
+      swipeGesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY };
+    });
+    document.addEventListener('pointerup', event => {
+      if (!swipeGesture || swipeGesture.pointerId !== event.pointerId) return;
+      const gesture = swipeGesture;
+      swipeGesture = null;
+      const dx = event.clientX - gesture.startX;
+      const dy = event.clientY - gesture.startY;
+      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      moveStep(dx < 0 ? 1 : -1);
+    });
+    document.addEventListener('pointercancel', event => { if (swipeGesture?.pointerId === event.pointerId) swipeGesture = null; });
+    render();
+  </script>
+</body>
+</html>
