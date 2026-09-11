@@ -9,6 +9,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tools/check_ios_project.mjs'
+      - 'tools/*ios_icon*'
   pull_request:
     paths:
       - '.github/workflows/ios-check.yml'
@@ -17,6 +18,7 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - 'tools/check_ios_project.mjs'
+      - 'tools/*ios_icon*'
 
 jobs:
   ios-project:
@@ -30,5 +32,6 @@ jobs:
       - run: npm ci
       - run: npm run ios:sync
       - run: npm run ios:check
+      - run: node tools/test_ios_icon.mjs
       - run: xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build

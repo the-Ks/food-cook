@@ -1,5 +1,9 @@
 # Food-Cook iOS
 
+## 重新生成应用图标
+
+安装 Pillow 后运行 `python tools/generate_ios_icon.py`，从批准的主 Logo 生成 1024×1024、不带透明通道的 RGB 图标。随后运行 `npm run ios:check` 和 `node tools/test_ios_icon.mjs`；不要直接把任意尺寸的主图复制进 AppIcon 目录。
+
 这是由 Capacitor 生成的 iOS 工程，和 Android 共用 `../prototypes/` Web 资源。
 
 ## 在 macOS 上运行
