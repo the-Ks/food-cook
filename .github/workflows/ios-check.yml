@@ -28,4 +28,5 @@ jobs:
       - run: npm ci
       - run: npm run ios:sync
       - run: npm run ios:check
+      - run: xcodebuild -resolvePackageDependencies -project ios/App/App.xcodeproj -scheme App
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build
