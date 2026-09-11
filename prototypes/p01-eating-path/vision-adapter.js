@@ -53,7 +53,7 @@
     }
 
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
-    const timeoutMs = Number.isFinite(Number(options.timeoutMs)) ? Number(options.timeoutMs) : 15000;
+    const timeoutMs = Number.isFinite(Number(options.timeoutMs)) ? Number(options.timeoutMs) : 45000;
     const timeout = controller ? global.setTimeout(() => controller.abort(), timeoutMs) : null;
     try {
       const body = new FormData();

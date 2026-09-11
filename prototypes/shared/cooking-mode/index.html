@@ -30,7 +30,8 @@
     h2 { margin-bottom: 0; font-size: 18px; line-height: 1.2; }
     .prototype-banner { width: min(100%, 500px); margin: 0 auto 14px; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
     .prototype-banner strong { color: var(--accent); }
-    .app-frame { position: relative; width: min(100%, 500px); min-height: 760px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); box-shadow: 0 18px 60px rgba(61, 47, 35, .12); }
+    #prototype { touch-action: pan-y; overscroll-behavior-x: contain; }
+    .app-frame { position: relative; width: min(100%, 500px); min-height: 760px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); box-shadow: 0 18px 60px rgba(61, 47, 35, .12); touch-action: pan-y; overscroll-behavior-x: contain; }
     .source-flow-trigger {
       position: fixed;
       top: 28px;
@@ -220,6 +221,7 @@
     @media (max-width: 860px) { body { padding: 18px 18px 80px; } .debug-mode { padding-right: 18px; } .state-inspector { position: static; width: min(100%, 500px); max-height: none; margin: 18px auto 0; } }
     @media (max-width: 520px) { body { padding: 0 0 60px; background: var(--panel); } .debug-mode { padding-right: 0; } .prototype-banner { margin: 0; padding: 9px 14px; } .app-frame { min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; } .content { min-height: calc(100vh - 73px); padding: 25px 20px 112px; } .app-header { padding-right: 20px; padding-left: 20px; } .execution-surface { min-height: 500px; } .source-flow-trigger { top: 0; } .source-flow-backdrop { inset: 0; } .source-flow-drawer { top: 0; transform: translate(-50%, -100%); } .actions { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; width: min(100%, 500px); margin: 0 auto; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(255,253,249,.94); box-shadow: 0 -5px 14px rgba(61,47,35,.08); backdrop-filter: blur(7px); } }
   </style>
+  <link rel="stylesheet" href="../interaction-feedback.css">
 </head>
 <body>
   <div class="prototype-banner debug-only"><strong>PROTOTYPE</strong> · Food-Cook · 共用烹饪执行层</div>
@@ -229,6 +231,9 @@
     <pre id="state-output"></pre>
   </details>
   <script src="../data-contract.js"></script>
+  <script src="../shared/local-store.js"></script>
+  <script src="../back-navigation.js"></script>
+  <script src="../interaction-feedback.js"></script>
   <script>
     const query = new URLSearchParams(window.location.search);
     document.body.classList.toggle('debug-mode', query.get('debug') === '1');
@@ -250,7 +255,7 @@
     }
     function normalizeItem(item) {
       if (typeof item === 'string') return { label: item, value: '', sourceType: '' };
-      return { label: item?.label || item?.name || '对象', value: item?.measurement?.value || item?.value || '', sourceType: item?.sourceType || item?.category || '' };
+      return { label: item?.label || item?.name || '材料', value: item?.measurement?.value || item?.value || '', sourceType: item?.sourceType || item?.category || '' };
     }
     function canonicalStepId(step, index) { return String(step?.id || step?.groupId || `step-${index + 1}`); }
     function normalizeStep(step, index, allSteps = []) {
@@ -264,8 +269,8 @@
       const fallback = index ? [canonicalStepId(allSteps[index - 1], index - 1)] : [];
       const rawDependencies = Array.isArray(step?.dependsOn) ? step.dependsOn : fallback;
       const dependsOn = [...new Set(rawDependencies.map(dependency => aliases.get(String(dependency)) || String(dependency)).filter(dependency => dependency && dependency !== id && allSteps.some((candidate, candidateIndex) => canonicalStepId(candidate, candidateIndex) === dependency)))];
-      if (Array.isArray(step)) return { id, groupId: id, dependsOn, title: step[0] || `第 ${index + 1} 步`, notes: step[1] || '按本步对象完成操作。', doneWhen: step[2] || '根据食材状态判断完成。', items: [] };
-      return { id, groupId: step?.groupId || id, dependsOn, title: step?.title || step?.label || `第 ${index + 1} 步`, notes: step?.notes || step?.detail || '按本步对象完成操作。', doneWhen: step?.doneWhen || step?.target || '根据食材状态判断完成。', items: Array.isArray(step?.items) ? step.items.map(normalizeItem) : [] };
+      if (Array.isArray(step)) return { id, groupId: id, dependsOn, title: step[0] || `第 ${index + 1} 步`, notes: step[1] || '按这一步的材料完成操作。', doneWhen: step[2] || '根据材料状态判断完成。', items: [] };
+      return { id, groupId: step?.groupId || id, dependsOn, title: step?.title || step?.label || `第 ${index + 1} 步`, notes: step?.notes || step?.detail || '按这一步的材料完成操作。', doneWhen: step?.doneWhen || step?.target || '根据材料状态判断完成。', items: Array.isArray(step?.items) ? step.items.map(normalizeItem) : [] };
     }
     function parseSteps() {
       const raw = query.get('steps');
@@ -337,6 +342,8 @@
     const stateOutput = document.getElementById('state-output');
     let timerInterval = null;
     let swipeGesture = null;
+    const SWIPE_EDGE_PX = 28;
+    const SWIPE_MIN_PX = 46;
     const VOICE_PREFERENCE_KEY = 'food-cook:voice-preference';
     let speechVoices = [];
     function loadVoicePreference() {
@@ -375,7 +382,7 @@
     function voiceSettingsMarkup() {
       if (!state.voiceSettings.open) return '';
       const active = preferredSpeechVoice();
-      const voiceNote = active ? `当前：${voiceLabel(active)}` : '当前浏览器还没有返回可选音色；将使用系统默认。';
+      const voiceNote = active ? `当前：${voiceLabel(active)}` : '当前设备暂无可选音色，将使用系统默认。';
       return `<section class="voice-settings" aria-label="声音设置"><div class="voice-settings-head"><strong>声音设置</strong><button data-action="close-voice-settings" aria-label="关闭声音设置">×</button></div><label>音色<select data-voice-field="name">${voiceOptionsMarkup()}</select></label><div class="voice-setting-row"><label for="voice-rate">语速</label><input id="voice-rate" type="range" min="0.75" max="1.1" step="0.05" value="${state.voiceSettings.rate}" data-voice-field="rate"><output for="voice-rate">${state.voiceSettings.rate.toFixed(2)}×</output></div><div class="voice-setting-row"><small>${escapeHtml(voiceNote)}</small><div class="voice-setting-actions"><button class="secondary" data-action="preview-voice">试听</button><button class="ghost" data-action="stop-speech">停止</button></div></div><small>音色由当前设备和浏览器提供；手机上通常比电脑更自然，正式版本可接入专业 TTS。</small></section>`;
     }
     function toggleVoiceSettings() { state.voiceSettings.open = !state.voiceSettings.open; state.lastAction = state.voiceSettings.open ? 'voice_settings_opened' : 'voice_settings_closed'; render(); }
@@ -385,7 +392,7 @@
       state.lastAction = 'speech_stopped';
     }
     function speakText(text, action = 'step_spoken') {
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { showToast('当前浏览器不支持语音提示'); return false; }
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { showToast('当前设备暂不支持语音提示，可继续看文字步骤。'); return false; }
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
       const voice = preferredSpeechVoice();
@@ -398,7 +405,7 @@
     }
     function previewVoice() {
       const active = preferredSpeechVoice();
-      if (!active && !speechVoices.length) showToast('当前浏览器还没有可选音色，将使用系统默认');
+      if (!active && !speechVoices.length) showToast('当前设备暂无可选音色，将使用系统默认。');
       speakText('这是语音提示试听。', 'voice_previewed');
     }
     if (window.speechSynthesis) {
@@ -573,9 +580,12 @@
         target.searchParams.set('result', result);
         target.searchParams.set('step', String(state.stepIndex));
         if (stage) target.searchParams.set('stage', stage);
-        window.location.href = target.href;
+        // Returning to the source flow should replace the execution page. If it
+        // were pushed onto WebView history, pressing Android back again would
+        // reopen a stale cooking session instead of leaving the flow naturally.
+        window.location.replace(target.href);
       } catch (error) {
-        window.location.href = returnPath;
+        window.location.replace(returnPath);
       }
     }
     function showToast(message) {
@@ -698,11 +708,12 @@
         ? completeMarkup()
         : !step
           ? '<div class="empty">没有可执行的步骤。</div>'
-          : `<section class="execution-surface" data-swipe-surface="true" aria-label="第 ${state.stepIndex + 1} 步烹饪区"><div class="spread"><span class="step-kicker">第 ${state.stepIndex + 1} 步 / ${state.steps.length}</span>${progressMarkup()}</div><div class="swipe-hint" role="note">← 左划上一步　·　右划下一步 →</div><h1 class="step-title">${escapeHtml(step.title)}</h1>${graphContextMarkup(state.stepIndex)}${objectsMarkup(step)}<section class="instruction"><h2>具体操作</h2><p>${escapeHtml(step.notes)}</p></section><section class="done-standard"><h2>完成标准</h2><p>${escapeHtml(step.doneWhen)}</p></section>${timerMarkup()}<div class="voice-tools"><button class="secondary speak" data-action="speak">听一遍提示</button><button class="ghost" data-action="toggle-voice-settings">声音</button></div>${voiceSettingsMarkup()}</section>`;
+          : `<section class="execution-surface" data-swipe-surface="true" aria-label="第 ${state.stepIndex + 1} 步烹饪区"><div class="spread"><span class="step-kicker">第 ${state.stepIndex + 1} 步 / ${state.steps.length}</span>${progressMarkup()}</div><div class="swipe-hint" role="note">左边缘右滑：上一步　·　右边缘左滑：下一步</div><h1 class="step-title">${escapeHtml(step.title)}</h1>${graphContextMarkup(state.stepIndex)}${objectsMarkup(step)}<section class="instruction"><h2>具体操作</h2><p>${escapeHtml(step.notes)}</p></section><section class="done-standard"><h2>完成标准</h2><p>${escapeHtml(step.doneWhen)}</p></section>${timerMarkup()}<div class="voice-tools"><button class="secondary speak" data-action="speak">听一遍提示</button><button class="ghost" data-action="toggle-voice-settings">声音</button></div>${voiceSettingsMarkup()}</section>`;
       const footer = state.complete
         ? `<button class="${intent === 'eat' ? 'ghost' : 'primary'}" data-action="return-complete">返回</button>`
         : `<button class="secondary" data-action="return-paused">退出</button><button class="ghost" data-action="previous" ${state.stepIndex <= 0 ? 'disabled' : ''}>上一步</button><button class="primary" data-action="complete-step" ${isStepReady(state.stepIndex) ? '' : 'disabled'}>${state.completedStepIds.includes(stepIdAt(state.stepIndex)) ? '已完成' : state.completedStepIds.length === state.steps.length - 1 ? '完成这一步' : '完成并继续'}</button>`;
-      root.innerHTML = `${sourceFlowMarkup()}${header}<div class="content"><div class="content-main">${body}</div><div class="actions">${footer}</div></div>`;
+      const motionScreen = state.complete ? 'complete' : `step-${state.stepIndex}`;
+      root.innerHTML = `${sourceFlowMarkup()}${header}<div class="content" data-motion-screen="${motionScreen}"><div class="content-main">${body}</div><div class="actions">${footer}</div></div>`;
       stateOutput.textContent = JSON.stringify({ ...state, returnPath: query.get('return') || null }, null, 2);
     }
     let sourceFlowGesture = null;
@@ -815,20 +826,52 @@
       const output = document.querySelector('.voice-settings output');
       if (output) output.textContent = `${state.voiceSettings.rate.toFixed(2)}×`;
     });
-    document.addEventListener('pointerdown', event => {
-      const surface = event.target.closest('[data-swipe-surface]');
-      if (!surface || event.target.closest('button, input, textarea, select, a')) return;
-      surface.setPointerCapture?.(event.pointerId);
-      swipeGesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY };
+    window.FoodCookBackNavigation?.register(() => {
+      if (state.sourceFlowOpen) { setSourceFlow(false, 'system_back_closed_source_flow'); return true; }
+      if (state.voiceSettings.open) { closeVoiceSettings(); return true; }
+      if (query.get('return')) { returnToSource('paused'); return true; }
+      if (window.history.length > 1) { window.history.back(); return true; }
+      return false;
     });
+    function swipeEdgeAtPoint(clientX, clientY) {
+      const frame = document.querySelector('.app-frame') || document.getElementById('prototype');
+      if (!frame) return null;
+      const rect = frame.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+      if (clientX - rect.left <= SWIPE_EDGE_PX) return 'left';
+      if (rect.right - clientX <= SWIPE_EDGE_PX) return 'right';
+      return null;
+    }
+    document.addEventListener('pointerdown', event => {
+      if (state.complete || state.sourceFlowOpen || event.button !== 0) return;
+      if (event.target.closest?.('button, input, textarea, select, a, label')) return;
+      const edge = swipeEdgeAtPoint(event.clientX, event.clientY);
+      if (!edge) return;
+      const captureTarget = event.target instanceof Element ? event.target : null;
+      captureTarget?.setPointerCapture?.(event.pointerId);
+      swipeGesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, edge, moved: false };
+    });
+    document.addEventListener('pointermove', event => {
+      if (!swipeGesture || swipeGesture.pointerId !== event.pointerId) return;
+      const dx = event.clientX - swipeGesture.startX;
+      const dy = event.clientY - swipeGesture.startY;
+      if (Math.abs(dx) >= 8 && Math.abs(dx) > Math.abs(dy)) {
+        swipeGesture.moved = true;
+        event.preventDefault();
+      }
+    }, { capture: true, passive: false });
     document.addEventListener('pointerup', event => {
       if (!swipeGesture || swipeGesture.pointerId !== event.pointerId) return;
       const gesture = swipeGesture;
       swipeGesture = null;
       const dx = event.clientX - gesture.startX;
       const dy = event.clientY - gesture.startY;
-      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
-      moveStep(dx < 0 ? 1 : -1);
+      if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      const direction = gesture.edge === 'left' && dx > 0 ? -1 : gesture.edge === 'right' && dx < 0 ? 1 : 0;
+      if (!direction) return;
+      event.preventDefault();
+      window.FoodCookMotion?.setDirection(direction > 0 ? 'next' : 'previous');
+      moveStep(direction);
     });
     document.addEventListener('pointercancel', event => { if (swipeGesture?.pointerId === event.pointerId) swipeGesture = null; });
     render();

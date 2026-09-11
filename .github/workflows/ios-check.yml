@@ -1,0 +1,31 @@
+name: iOS project check
+
+on:
+  push:
+    paths:
+      - 'prototypes/**'
+      - 'ios/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tools/check_ios_project.mjs'
+  pull_request:
+    paths:
+      - 'prototypes/**'
+      - 'ios/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tools/check_ios_project.mjs'
+
+jobs:
+  ios-project:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:sync
+      - run: npm run ios:check
+      - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -derivedDataPath build/ios CODE_SIGNING_ALLOWED=NO build

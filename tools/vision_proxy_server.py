@@ -1,7 +1,8 @@
 """Food-Cook local development server with a DeepSeek vision proxy.
 
-The browser never receives the DeepSeek API key.  The key is read from the
-DEEPSEEK_API_KEY environment variable and the same process serves the static
+The server keeps its configured fallback key in the environment.  The app may
+also send a user-supplied Bearer key per request; it is used only in memory for
+that upstream call and is never logged or persisted.  The same process serves the static
 prototype files, POST /api/vision, POST /api/recipe-discovery, the
 non-persisting POST /api/contract/validate DTO boundary, and local SQLite
 persistence endpoints for canonical drafts and meal records.
@@ -172,6 +173,15 @@ class VisionProxyError(Exception):
         self.message = message or code
 
 
+def request_api_key(handler):
+    """Read an optional per-request API key without logging or persisting it."""
+    authorization = str(handler.headers.get("Authorization", "")).strip()
+    if not authorization.lower().startswith("bearer "):
+        return ""
+    candidate = authorization[7:].strip()
+    return candidate if 1 <= len(candidate) <= 512 else ""
+
+
 def json_response(handler, status, payload):
     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     handler.send_response(int(status))
@@ -182,7 +192,7 @@ def json_response(handler, status, payload):
     # deployments should replace this with the actual frontend origin.
     handler.send_header("Access-Control-Allow-Origin", "*")
     handler.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-    handler.send_header("Access-Control-Allow-Headers", "Content-Type")
+    handler.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
     handler.end_headers()
     handler.wfile.write(body)
 
@@ -373,11 +383,16 @@ def extract_responses_output_text(upstream_payload):
             content = item.get("content")
             if isinstance(content, str):
                 pieces.append(content)
+            elif isinstance(content, dict) and isinstance(content.get("text"), str):
+                pieces.append(content["text"])
             elif isinstance(content, list):
                 for part in content:
                     if not isinstance(part, dict):
                         continue
-                    if part.get("type") in {"output_text", "text"} and isinstance(part.get("text"), str):
+                    if (
+                        part.get("type") in {"output_text", "text"}
+                        or "text" in part
+                    ) and isinstance(part.get("text"), str):
                         pieces.append(part["text"])
     if not pieces and isinstance(upstream_payload.get("output_text"), str):
         pieces.append(upstream_payload["output_text"])
@@ -414,17 +429,73 @@ def clean_url(value):
     return value
 
 
+def first_value(mapping, *keys, default=None):
+    """Return the first non-empty field from a model object.
+
+    Search models occasionally translate JSON field names even when the
+    prompt asks for the canonical English schema. Keeping the alias handling
+    at the proxy boundary lets the browser and storage layers stay stable.
+    """
+    if not isinstance(mapping, dict):
+        return default
+    for key in keys:
+        value = mapping.get(key)
+        if value is not None and value != "":
+            return value
+    return default
+
+
+def extract_url(value):
+    """Extract one http(s) URL from a source field or source sentence."""
+    text = clean_text(value, 512)
+    if not text:
+        return ""
+    direct = clean_url(text)
+    if direct:
+        return direct
+    match = re.search(r"https?://[^\s<>'\"，。；,;）)\]}]+", text, re.IGNORECASE)
+    return clean_url(match.group(0)) if match else ""
+
+
 def clean_string_list(value, max_items=12, max_length=64):
-    if not isinstance(value, list):
+    if isinstance(value, dict):
+        values = list(value.keys())
+    elif isinstance(value, (list, tuple)):
+        values = value
+    elif isinstance(value, str):
+        values = [item for item in re.split(r"[、,，;；\n]", value) if item.strip()]
+    else:
         return []
     result = []
-    for item in value:
+    for item in values:
+        if isinstance(item, dict):
+            item = first_value(
+                item,
+                "name", "label", "ingredient", "food", "title",
+                "名称", "食材", "原料", "配料",
+                default="",
+            )
         text = clean_text(item, max_length)
         if text and text not in result:
             result.append(text)
         if len(result) >= max_items:
             break
     return result
+
+
+def ingredient_name(value):
+    """Reduce a quantity-bearing ingredient label to a matching name."""
+    text = clean_text(value, 64)
+    if not text:
+        return ""
+    text = re.sub(r"[（(][^（）()]{0,48}[）)]", "", text)
+    text = re.sub(
+        r"\s*(?:约|大约)?\s*[0-9]+(?:\.[0-9]+)?\s*(?:克|千克|公斤|g|kg|毫升|升|ml|l|个|只|颗|根|片|瓣|把|勺|汤匙|茶匙|包|袋|适量)\s*$",
+        "",
+        text,
+        flags=re.IGNORECASE,
+    )
+    return text.strip(" ：:，,、")
 
 
 def normalize_recipe_direction(value, fallback="any"):
@@ -439,14 +510,39 @@ def normalize_recipe_direction(value, fallback="any"):
 
 
 def normalize_recipe_steps(value):
-    if not isinstance(value, list):
+    if isinstance(value, dict):
+        value = first_value(
+            value,
+            "steps", "instructions", "recipeSteps", "步骤", "做法", "烹饪步骤",
+            default=[],
+        )
+    if isinstance(value, str):
+        value = [item for item in re.split(r"\n+", value) if item.strip()]
+    if not isinstance(value, (list, tuple)):
         return []
     steps = []
     for index, item in enumerate(value):
         if isinstance(item, dict):
-            name = clean_text(item.get("name") or item.get("title") or "", 48)
-            action = clean_text(item.get("action") or item.get("instruction") or item.get("做法") or "", 220)
-            completion = clean_text(item.get("completion") or item.get("done") or item.get("标准") or "", 180)
+            name = clean_text(first_value(
+                item,
+                "name", "title", "stepName", "label",
+                "步骤名", "步骤名称", "标题", "名称",
+                default="",
+            ), 48)
+            action = clean_text(first_value(
+                item,
+                "action", "instruction", "instructions", "detail", "做法", "操作", "具体操作", "说明",
+                default="",
+            ), 220)
+            completion = clean_text(first_value(
+                item,
+                "completion", "done", "target", "standard", "标准", "完成标准", "判断标准",
+                default="",
+            ), 180)
+            if not action and len(item) == 1:
+                pair = next(iter(item.items()))
+                name = clean_text(pair[0], 48)
+                action = clean_text(pair[1], 220)
         elif isinstance(item, list):
             name = clean_text(item[0] if len(item) > 0 else "", 48)
             action = clean_text(item[1] if len(item) > 1 else "", 220)
@@ -468,16 +564,36 @@ def normalize_recipe_steps(value):
 
 
 def normalize_recipe_sources(value):
-    if not isinstance(value, list):
+    if isinstance(value, dict):
+        value = [value]
+    elif isinstance(value, str):
+        value = [value]
+    if not isinstance(value, (list, tuple)):
         return []
     sources = []
     for item in value:
         if isinstance(item, dict):
-            title = clean_text(item.get("title") or item.get("name") or "公开来源", 120)
-            url = clean_url(item.get("url") or item.get("link") or item.get("source"))
+            title = clean_text(first_value(
+                item,
+                "title", "name", "label", "标题", "名称", "来源名称",
+                default="公开来源",
+            ), 120)
+            raw_url = first_value(
+                item,
+                "url", "link", "href", "source", "来源", "链接",
+                default="",
+            )
+            url = extract_url(raw_url)
+            if not url:
+                url = extract_url(first_value(item, "text", "description", "说明", default=""))
         else:
+            raw_source = clean_text(item, 512)
             title = "公开来源"
-            url = clean_url(item)
+            url = extract_url(raw_source)
+            if url and raw_source:
+                prefix = raw_source.split(url, 1)[0].strip(" ：:|—-，,;；")
+                if prefix:
+                    title = clean_text(prefix, 120) or title
         if not url:
             continue
         source = {"title": title or "公开来源", "url": url}
@@ -491,17 +607,49 @@ def normalize_recipe_sources(value):
 def normalize_discovered_recipe(item, index, ingredients, requested_direction):
     if not isinstance(item, dict):
         return None
-    name = clean_text(item.get("name") or item.get("title"), 80)
-    steps = normalize_recipe_steps(item.get("steps") or item.get("instructions"))
-    sources = normalize_recipe_sources(item.get("sources") or item.get("references"))
+    name = clean_text(first_value(
+        item,
+        "name", "title", "dish", "recipeName",
+        "菜名", "菜品", "料理", "名称",
+    ), 80)
+    steps = normalize_recipe_steps(first_value(
+        item,
+        "steps", "instructions", "recipeSteps", "做法", "步骤", "烹饪步骤",
+        default=[],
+    ))
+    sources = normalize_recipe_sources(first_value(
+        item,
+        "sources", "references", "source", "reference", "来源", "参考来源",
+        default=[],
+    ))
     if not name or not steps or not sources:
         return None
-    direction = normalize_recipe_direction(item.get("direction"), requested_direction)
-    core = clean_string_list(
-        item.get("coreIngredients") or item.get("requiredIngredients") or item.get("ingredients"),
-        max_items=12,
-        max_length=32,
+    direction = normalize_recipe_direction(first_value(
+        item,
+        "direction", "category", "type", "方向", "类别", "分类",
+        default=requested_direction,
+    ), requested_direction)
+    # Prefer the explicit required/core field. A generic `ingredients` or
+    # `用料` map often includes oil, salt and other optional pantry items; do
+    # not make those silently required for a later local recommendation.
+    explicit_core = first_value(
+        item,
+        "coreIngredients", "requiredIngredients", "核心食材", "必备食材",
+        default=None,
     )
+    missing = []
+    if explicit_core is None:
+        core = list(ingredients)
+    else:
+        raw_core = clean_string_list(explicit_core, max_items=12, max_length=32)
+        requested = {ingredient_name(value).casefold() for value in ingredients}
+        # Models often put pantry basics (oil, salt, starch) or a more
+        # specific cut (for example “猪瘦肉”) in a generic core list. The
+        # recipe was searched from this exact ingredient set, so use the
+        # confirmed query as the stable local matching key and expose the
+        # unconfirmed extras separately for the detail view.
+        missing = [item for item in raw_core if ingredient_name(item).casefold() not in requested]
+        core = list(ingredients)
     if not core:
         core = list(ingredients)
     seed = "{}|{}|{}".format(name, direction, sources[0]["url"])
@@ -510,13 +658,34 @@ def normalize_discovered_recipe(item, index, ingredients, requested_direction):
         "id": recipe_id,
         "name": name,
         "direction": direction,
-        "time": clean_text(item.get("time") or item.get("estimatedTime") or "时间以实际情况为准", 48),
-        "reason": clean_text(item.get("reason") or "根据已确认食材整理", 120),
-        "optional": clean_text(item.get("optional") or item.get("optionalIngredients") or "可按口味调整", 140),
-        "target": clean_text(item.get("target") or item.get("result") or "达到个人可接受的熟度和口感", 220),
+        "time": clean_text(first_value(
+            item,
+            "time", "estimatedTime", "耗时", "时间", "预计时间",
+            default="时间以实际情况为准",
+        ), 48),
+        "reason": clean_text(first_value(
+            item,
+            "reason", "matchReason", "summary", "适配理由", "说明", "匹配",
+            default="根据已确认食材整理",
+        ), 120),
+        "optional": clean_text(first_value(
+            item,
+            "optional", "optionalIngredients", "extras", "可选", "可选食材", "配料",
+            default="可按口味调整",
+        ), 140),
+        "target": clean_text(first_value(
+            item,
+            "target", "result", "doneWhen", "目标", "完成标准", "成品标准", "结果",
+            default="达到个人可接受的熟度和口感",
+        ), 220),
         "coreIngredients": core,
+        "missingIngredients": missing,
         "steps": steps,
-        "safetyNotes": clean_string_list(item.get("safetyNotes") or item.get("safety"), max_items=4, max_length=160),
+        "safetyNotes": clean_string_list(first_value(
+            item,
+            "safetyNotes", "safety", "safetyTips", "安全提醒", "注意事项",
+            default=[],
+        ), max_items=4, max_length=160),
         "sources": sources,
         "sourceStatus": "external_draft",
         "draftLabel": "AI整理草稿",
@@ -524,8 +693,8 @@ def normalize_discovered_recipe(item, index, ingredients, requested_direction):
     }
 
 
-def call_deepseek_recipe_discovery(ingredients, direction="any", locale="zh-CN"):
-    api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+def call_deepseek_recipe_discovery(ingredients, direction="any", locale="zh-CN", api_key=None):
+    api_key = (api_key or os.environ.get("DEEPSEEK_API_KEY", "")).strip()
     if not api_key:
         raise VisionProxyError(
             "DEEPSEEK_API_KEY_MISSING",
@@ -541,6 +710,8 @@ def call_deepseek_recipe_discovery(ingredients, direction="any", locale="zh-CN")
         "你是 Food-Cook 的菜谱资料整理助手。你必须使用 web_search 搜索公开网页，"
         "只整理与用户已确认食材相关、适合家庭烹饪的菜谱草稿。不要编造来源，不要整段复制网页，"
         "不要把搜索结果直接当成已验证知识。最终只输出 JSON，不要 Markdown 或解释文字。"
+        "JSON 字段名必须严格使用 ASCII 英文，不得翻译成中文：recipes、name、direction、time、reason、"
+        "optional、target、coreIngredients、steps、safetyNotes、sources；步骤字段必须使用 name、action、completion。"
         "每个菜谱必须提供 3 到 8 个可执行步骤、每步的完成标准，以及至少一个可访问的公开来源 URL。"
         "如果搜索不到可靠来源，返回 {\"recipes\":[]}。"
     )
@@ -560,7 +731,7 @@ def call_deepseek_recipe_discovery(ingredients, direction="any", locale="zh-CN")
     }
     input_text = (
         "已确认食材：{}\n料理方向：{}\n语言：{}\n"
-        "请返回最多 3 个不同方案。JSON 格式：{}"
+        "请返回最多 3 个不同方案。只返回模板中的英文 JSON 字段，不要改名。JSON 格式：{}"
     ).format(ingredient_text, direction, locale, json.dumps(output_shape, ensure_ascii=False))
     request_payload = {
         "model": model,
@@ -569,8 +740,9 @@ def call_deepseek_recipe_discovery(ingredients, direction="any", locale="zh-CN")
         "tools": [{"type": "web_search"}],
         "tool_choice": {"type": "web_search"},
         "text": {"format": {"type": "json_object"}},
+        "reasoning": {"effort": "low"},
         "temperature": 0.2,
-        "max_output_tokens": 2600,
+        "max_output_tokens": 3600,
     }
     request_body = json.dumps(request_payload, ensure_ascii=False).encode("utf-8")
     request = urllib_request.Request(
@@ -607,12 +779,33 @@ def call_deepseek_recipe_discovery(ingredients, direction="any", locale="zh-CN")
             HTTPStatus.BAD_GATEWAY,
             "菜谱搜索结果无法读取",
         )
+    if upstream_payload.get("status") in {"failed", "incomplete"}:
+        raise VisionProxyError(
+            "RECIPE_DISCOVERY_RESPONSE_INCOMPLETE",
+            HTTPStatus.BAD_GATEWAY,
+            "菜谱搜索没有完整返回，请稍后重试",
+        )
     parsed = parse_model_json(
         extract_responses_output_text(upstream_payload),
         error_code="RECIPE_DISCOVERY_RESPONSE_INVALID",
         error_message="菜谱搜索结果无法读取",
     )
-    raw_recipes = parsed.get("recipes") if isinstance(parsed, dict) else parsed
+    raw_recipes = first_value(
+        parsed,
+        "recipes", "results", "items", "方案", "菜谱", "菜品", "结果",
+        default=None,
+    ) if isinstance(parsed, dict) else parsed
+    # Some responses contain one recipe directly instead of wrapping it in a
+    # `recipes` array. Treat that as a one-item result rather than discarding
+    # an otherwise usable source-backed recipe.
+    if raw_recipes is None and isinstance(parsed, dict):
+        has_recipe_shape = bool(
+            first_value(parsed, "name", "title", "菜名", "菜品", "料理", "名称")
+            and first_value(parsed, "steps", "instructions", "做法", "步骤", "烹饪步骤")
+        )
+        raw_recipes = [parsed] if has_recipe_shape else None
+    if isinstance(raw_recipes, dict):
+        raw_recipes = [raw_recipes]
     if not isinstance(raw_recipes, list):
         raise VisionProxyError(
             "RECIPE_DISCOVERY_RESPONSE_INVALID",
@@ -639,8 +832,8 @@ def call_deepseek_recipe_discovery(ingredients, direction="any", locale="zh-CN")
     }
 
 
-def call_deepseek(image, mime, locale="zh-CN"):
-    api_key = os.environ.get("DEEPSEEK_API_KEY", "").strip()
+def call_deepseek(image, mime, locale="zh-CN", api_key=None):
+    api_key = (api_key or os.environ.get("DEEPSEEK_API_KEY", "")).strip()
     if not api_key:
         raise VisionProxyError(
             "DEEPSEEK_API_KEY_MISSING",
@@ -1118,7 +1311,7 @@ class FoodCookHandler(SimpleHTTPRequestHandler):
             self.send_response(HTTPStatus.NO_CONTENT)
             self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
             self.end_headers()
             return
         self.send_error(HTTPStatus.NOT_FOUND)
@@ -1175,7 +1368,12 @@ class FoodCookHandler(SimpleHTTPRequestHandler):
             image, mime, _filename = parse_multipart_image(
                 self.headers.get("Content-Type", ""), body
             )
-            result = call_deepseek(image, mime, self.headers.get("X-Locale", "zh-CN"))
+            result = call_deepseek(
+                image,
+                mime,
+                self.headers.get("X-Locale", "zh-CN"),
+                request_api_key(self),
+            )
             json_response(self, HTTPStatus.OK, result)
         except VisionProxyError as exc:
             json_response(
@@ -1250,7 +1448,12 @@ class FoodCookHandler(SimpleHTTPRequestHandler):
         direction = normalize_recipe_direction(payload.get("direction"), "any")
         locale = clean_text(payload.get("locale") or "zh-CN", 16) or "zh-CN"
         try:
-            result = call_deepseek_recipe_discovery(ingredients, direction, locale)
+            result = call_deepseek_recipe_discovery(
+                ingredients,
+                direction,
+                locale,
+                request_api_key(self),
+            )
             json_response(self, HTTPStatus.OK, result)
         except VisionProxyError as exc:
             json_response(

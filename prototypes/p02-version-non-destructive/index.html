@@ -34,6 +34,9 @@
     .prototype-banner strong { color: var(--accent); }
     .app-frame { position: relative; width: min(100%, 480px); min-height: 720px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); box-shadow: 0 18px 60px rgba(61, 47, 35, .12); }
     .app-header { padding: 22px 26px 16px; border-bottom: 1px solid var(--line); }
+    .header-side { display: flex; align-items: center; gap: 8px; }
+    .header-profile-link { padding: 7px 9px; border-radius: 9px; color: var(--muted); font-size: 12px; text-decoration: none; }
+    .header-profile-link:hover { color: var(--accent); background: var(--accent-soft); }
     .content { min-height: 570px; display: flex; flex-direction: column; padding: 34px 30px; }
     .content-main { display: grid; gap: 14px; min-width: 0; }
     .actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 28px; }
@@ -163,6 +166,7 @@
     @media (max-width: 860px) { body { padding: 18px 18px 80px; } .debug-mode { padding-right: 18px; } .state-inspector { position: static; width: min(100%, 480px); max-height: none; margin: 18px auto 0; } }
     @media (max-width: 520px) { body { padding: 0 0 60px; background: var(--panel); } .debug-mode { padding-right: 0; } .prototype-banner { margin: 0; padding: 9px 14px; } .app-frame { min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; } .content { min-height: calc(100vh - 105px); padding: 30px 22px; } .choice-grid, .recipe-list { grid-template-columns: 1fr; } .intent-grid { min-height: 430px; } .state-inspector { margin: 12px; width: auto; } .app-header .spread > .small { display: none; } .flow-step-select { grid-template-columns: minmax(0, 1fr); } .flow-step-select > .small { display: none; } .flow-step-title-row strong { white-space: normal; } }
   </style>
+  <link rel="stylesheet" href="../shared/interaction-feedback.css">
 </head>
 <body>
   <div class="prototype-banner debug-only"><strong>PROTOTYPE</strong> · P-02 版本不覆盖 · 非正式代码</div>
@@ -172,6 +176,8 @@
     <pre id="state-output"></pre>
   </details>
   <script src="../shared/data-contract.js"></script>
+  <script src="../shared/back-navigation.js"></script>
+  <script src="../shared/interaction-feedback.js"></script>
   <script>
     const SCREENS = ['S40', 'S41', 'S42', 'S43', 'S44', 'S45'];
     const queryParams = new URLSearchParams(window.location.search);
@@ -204,7 +210,7 @@
       ['收尾调味', '按本次创作分次调整，完成后尝味。', '成品达到你愿意保存和分享的状态。']
     ];
     const STEP_PRESETS = [
-      ['备料', '清洗、切配或预处理当前对象，记下你想保留的做法。', '食材状态适合进入下一步。'],
+      ['备料', '清洗、切配或预处理这项材料，记下你想保留的做法。', '食材状态适合进入下一步。'],
       ['腌制', '加入腌料并静置，观察入味和状态变化。', '腌料分布均匀，达到计划的静置状态。'],
       ['烹调', '加热、翻炒并观察颜色、气味和质地等变化。', '达到你设定的熟度和状态。'],
       ['组合', '把已经完成的部分混合或合并，保持想要的结构。', '各部分结合均匀，口感没有被破坏。'],
@@ -255,7 +261,7 @@
         let steps = [];
         try {
           const parsed = rawSteps ? JSON.parse(rawSteps) : [];
-          steps = Array.isArray(parsed) ? parsed.map((step, index) => ({ id: step?.id || `step-${index + 1}`, title: step?.title || `第 ${index + 1} 步`, detail: step?.detail || step?.notes || '按本步对象完成操作。', target: step?.target || step?.doneWhen || '根据状态判断完成。' })) : [];
+          steps = Array.isArray(parsed) ? parsed.map((step, index) => ({ id: step?.id || `step-${index + 1}`, title: step?.title || `第 ${index + 1} 步`, detail: step?.detail || step?.notes || '按这一步的材料完成操作。', target: step?.target || step?.doneWhen || '根据状态判断完成。' })) : [];
         } catch (error) { /* keep an empty fallback */ }
         state = { ...initialState(), screen: 'S42', intent: queryParams.get('intent') || 'improve', selectedRecipeId: queryParams.get('recipe') || null, parentVersionId: queryParams.get('recipe') || null, flowSteps: steps, nextStepId: steps.length + 1, draftCreated: Boolean(steps.length), changeNote: queryParams.get('note') || '', cookingStarted: true };
       }
@@ -283,7 +289,7 @@
       const steps = rawSteps.map((step, index) => ({
         id: step?.id || ('step-' + (index + 1)),
         title: step?.title || ('第 ' + (index + 1) + ' 步'),
-        detail: step?.detail || step?.notes || '按本步对象完成操作。',
+        detail: step?.detail || step?.notes || '按这一步的材料完成操作。',
         target: step?.target || step?.doneWhen || '根据状态判断完成。',
         items: Array.isArray(step?.items) ? step.items : [],
         objectRefs: Array.isArray(step?.objectRefs) ? step.objectRefs : [],
@@ -331,7 +337,7 @@
     function handleVoiceInput(targetId) {
       const target = document.getElementById(targetId);
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!target || !Recognition) { window.alert('当前浏览器不支持语音输入，请直接输入文字。'); return; }
+      if (!target || !Recognition) { showToast('当前设备暂不支持语音输入，可直接输入文字。'); return; }
       const recognition = new Recognition();
       recognition.lang = 'zh-CN';
       recognition.interimResults = false;
@@ -342,7 +348,7 @@
     }
     function showToast(message) {
       state.lastAction = 'flow_validation_blocked';
-      if (typeof window.alert === 'function') window.alert(message);
+      if (window.FoodCookMotion?.notify) window.FoodCookMotion.notify(message);
     }
     function screenName(screen) {
       return { S40: '创新入口', S41: '创新分支', S42: '版本编辑', S42_EDIT: '修改步骤', S42_DELETE: '删除步骤', S43: '创新烹饪', S44: '事后报告', S45: '保存分支' }[screen];
@@ -658,8 +664,10 @@
       return `<button class="secondary" type="button" data-action="restart">再做一次创新</button><button class="secondary" type="button" data-action="enter-tutorial">制作这道菜的教程</button><a class="primary" href="../p01-eating-path/index.html">回到吃饭原型</a>`;
     }
     function render() {
-      const header = state.screen === 'S40' ? '' : `<header class="app-header"><div class="spread"><strong>Food-Cook</strong><span class="small muted">P-02 · 版本不覆盖</span></div><div class="progress">${progress()}</div></header>`;
-      root.innerHTML = `<section class="app-frame">${header}<div class="content"><div class="content-main">${screenContent()}</div><div class="actions">${actionButtons()}</div></div></section>`;
+      const header = state.screen === 'S40'
+        ? `<header class="app-header"><div class="spread"><strong>Food-Cook</strong><a class="header-profile-link" href="../profile/index.html">个人</a></div></header>`
+        : `<header class="app-header"><div class="spread"><strong>Food-Cook</strong><div class="header-side"><a class="header-profile-link" href="../profile/index.html">个人</a><span class="small muted">P-02 · 版本不覆盖</span></div></div><div class="progress">${progress()}</div></header>`;
+      root.innerHTML = `<section class="app-frame" data-motion-screen="${state.screen}">${header}<div class="content"><div class="content-main">${screenContent()}</div><div class="actions">${actionButtons()}</div></div></section>`;
       stateOutput.textContent = JSON.stringify({ prototypeStructure: 'non_destructive_version_branch', ...state, parentVersion: currentParent(), draftVersion: state.draftCreated ? draftName() : null }, null, 2);
     }
     function setScreen(screen, action) { state.screen = screen; state.lastAction = action; render(); }
@@ -669,6 +677,15 @@
       const index = SCREENS.indexOf(state.screen);
       if (index > 0) setScreen(SCREENS[index - 1], 'back');
     }
+    window.FoodCookBackNavigation?.register(() => {
+      if (state.screen === 'S43' && state.cookStep > 0) { goBack(); return true; }
+      if (state.screen === 'S42_EDIT' || state.screen === 'S42_DELETE' || SCREENS.indexOf(state.screen) > 0) { goBack(); return true; }
+      if (state.screen === 'S40') {
+        window.location.replace('../p01-eating-path/index.html');
+        return true;
+      }
+      return false;
+    });
     document.addEventListener('click', event => {
       const button = event.target.closest('[data-action]');
       if (!button) return;

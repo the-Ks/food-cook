@@ -27,6 +27,9 @@
     header { display: flex; align-items: center; justify-content: space-between; min-height: 62px; padding: 0 24px; border-bottom: 1px solid var(--line); }
     header a { color: var(--ink); font-weight: 800; text-decoration: none; }
     header span { color: var(--muted); font-size: 12px; }
+    .header-nav { display: flex; align-items: center; gap: 7px; }
+    .header-nav a { padding: 7px 9px; border-radius: 9px; color: var(--muted); font-size: 12px; font-weight: 600; }
+    .header-nav a:hover { color: var(--accent); background: var(--accent-soft); }
     main { display: grid; gap: 22px; padding: 34px 24px 48px; }
     .eyebrow { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
     h1 { margin: 0; font-size: clamp(30px, 8vw, 44px); line-height: 1.05; letter-spacing: -.05em; }
@@ -62,14 +65,14 @@
 </head>
 <body>
   <div class="app">
-    <header><a href="../../p01-eating-path/index.html">Food-Cook</a><span>本地数据</span></header>
+    <header><a href="../../p01-eating-path/index.html">Food-Cook</a><nav class="header-nav" aria-label="主导航"><a href="../../p01-eating-path/index.html">首页</a><a href="../../profile/index.html">个人</a><span>本地数据</span></nav></header>
     <main>
       <section class="intro">
         <span class="eyebrow">设置 · 数据</span>
         <h1>数据在你手里</h1>
-        <p>菜品草稿、教程草稿和个人记录只保存在这台设备。换机或重装前，先导出一份备份。</p>
+      <p>菜品草稿、菜谱发现记录、教程草稿和个人记录只保存在这台设备。换机或重装前，先导出一份备份。</p>
       </section>
-      <div class="notice">备份文件只在你选择的位置生成，不会上传到 Food-Cook。API Key、登录态和跨页面临时进度不会被导出。</div>
+      <div class="notice">备份文件只在你选择的位置生成，不会上传到云端。访问密钥、登录态和跨页面临时进度不会被导出。</div>
       <section class="card" aria-labelledby="backup-title">
         <div class="card-head"><h2 id="backup-title">本地备份</h2><span class="eyebrow">离线可用</span></div>
         <div class="summary" id="summary" aria-live="polite"></div>
@@ -88,17 +91,27 @@
     </main>
   </div>
   <script src="../data-contract.js"></script>
+  <script src="../shared/local-store.js"></script>
+  <script src="../back-navigation.js"></script>
   <script src="../local-backup.js"></script>
   <script>
     const backup = window.FoodCookLocalBackup;
     const summary = document.getElementById('summary');
     const status = document.getElementById('status');
     const importInput = document.getElementById('import-input');
+    window.FoodCookBackNavigation?.register(() => {
+      const openDetails = [...document.querySelectorAll('details[open]')].length > 0;
+      if (openDetails) return false;
+      const fallback = document.referrer.includes('/profile/') ? '../../profile/index.html' : '../../p01-eating-path/index.html';
+      window.location.replace(fallback);
+      return true;
+    });
 
     function entryCounts() {
-      const counts = { recipe: 0, tutorial: 0, personal: 0 };
+      const counts = { recipe: 0, discovery: 0, tutorial: 0, personal: 0 };
       backup.collect().entries.forEach(entry => {
         if (entry.key === 'food-cook:recipe-drafts') counts.recipe = Array.isArray(entry.value) ? entry.value.length : (entry.value?.records?.length || 0);
+        if (entry.key === 'food-cook:recipe-discovery-history') counts.discovery = Array.isArray(entry.value) ? entry.value.length : (entry.value?.records?.length || 0);
         if (entry.key === 'food-cook:personal-records') counts.personal = Array.isArray(entry.value) ? entry.value.length : (entry.value?.records?.length || 0);
         if (entry.key.startsWith('food-cook:p03:draft:')) counts.tutorial += 1;
       });
@@ -107,7 +120,7 @@
 
     function renderSummary() {
       const counts = entryCounts();
-      summary.innerHTML = `<div class="summary-item"><strong>${counts.recipe}</strong><span>菜品草稿</span></div><div class="summary-item"><strong>${counts.tutorial}</strong><span>教程草稿</span></div><div class="summary-item"><strong>${counts.personal}</strong><span>个人记录</span></div>`;
+      summary.innerHTML = `<div class="summary-item"><strong>${counts.recipe}</strong><span>菜品草稿</span></div><div class="summary-item"><strong>${counts.discovery}</strong><span>菜谱发现批次</span></div><div class="summary-item"><strong>${counts.tutorial}</strong><span>教程草稿</span></div><div class="summary-item"><strong>${counts.personal}</strong><span>个人记录</span></div>`;
     }
 
     function setStatus(message, kind = '') {

@@ -34,11 +34,14 @@
     h3 { margin-bottom: 6px; font-size: 16px; }
     .prototype-banner { max-width: 500px; margin: 0 auto 14px; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
     .prototype-banner strong { color: var(--accent); }
-    .app-frame { position: relative; width: min(100%, 500px); min-height: 760px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); box-shadow: 0 18px 60px rgba(61, 47, 35, .12); }
+    .app-frame { position: relative; width: min(100%, 500px); min-height: 760px; margin: 0 auto; overflow: hidden; border: 1px solid var(--line); border-radius: 28px; background: var(--panel); box-shadow: 0 18px 60px rgba(61, 47, 35, .12); touch-action: pan-y; overscroll-behavior-x: contain; }
     .app-header { position: relative; padding: 21px 25px 15px; border-bottom: 1px solid var(--line); }
     .app-header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .brand { font-size: 17px; font-weight: 800; }
     .context { color: var(--muted); font-size: 13px; }
+    .header-nav { display: flex; align-items: center; gap: 7px; }
+    .header-nav a { padding: 6px 8px; border-radius: 8px; color: var(--muted); font-size: 12px; text-decoration: none; }
+    .header-nav a:hover { color: var(--accent); background: var(--accent-soft); }
     .progress { display: none; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 14px; }
     .app-header.flow-open .progress { display: grid; }
     .progress span { height: 4px; border-radius: 9px; background: #e7e0d7; }
@@ -500,6 +503,7 @@
     @media (max-width: 860px) { body { padding: 18px 18px 80px; } .debug-mode { padding-right: 18px; } .state-inspector { position: static; width: min(100%, 500px); max-height: none; margin: 18px auto 0; } }
      @media (max-width: 520px) { body { padding: 0 0 60px; overflow-x: hidden; background: var(--panel); } .debug-mode { padding-right: 0; } .prototype-banner { margin: 0; padding: 9px 14px; } .app-frame { min-height: 100vh; min-width: 0; overflow-x: hidden; border: 0; border-radius: 0; box-shadow: none; } .content { width: 100%; min-height: calc(100vh - 105px); padding: 28px 20px; } .content-main, .workbench-shell, .object-canvas-stage { width: 100%; max-width: 100%; } .canvas-content, .flow-content, .cooking-content { padding-bottom: 110px; } .save-content { min-height: auto; display: block; padding-bottom: 28px; } .save-content .content-main { display: grid; gap: 13px; } .save-content .actions { margin-top: 18px; padding-top: 0; } .workbench-shell { margin: 0; border-radius: 0; } .workbench-shell-head { padding: 14px 13px 10px; } .canvas-stage { min-height: 680px; border-right: 0; border-left: 0; border-radius: 0; margin: 0 -20px; } .object-canvas-stage { min-height: clamp(360px, calc(100vh - 390px), 500px); margin: 0; padding: 16px 13px; } .capture-composer { width: 100%; } .canvas-meta { left: 116px; width: calc(100% - 232px); } .canvas-footer, .cooking-footer { position: fixed; right: 0; bottom: 0; left: 0; z-index: 45; width: min(100%, 500px); margin: 0 auto; padding: 10px 20px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgba(255,253,249,.94); box-shadow: 0 -5px 14px rgba(61,47,35,.08); backdrop-filter: blur(7px); } }
   </style>
+  <link rel="stylesheet" href="../shared/interaction-feedback.css">
 </head>
 <body>
   <div class="prototype-banner debug-only"><strong>PROTOTYPE</strong> · P-03 教程编排 · 非正式代码</div>
@@ -509,6 +513,9 @@
     <pre id="state-output"></pre>
   </details>
   <script src="../shared/data-contract.js"></script>
+  <script src="../shared/local-store.js"></script>
+  <script src="../shared/back-navigation.js"></script>
+  <script src="../shared/interaction-feedback.js"></script>
   <script>
     const INGREDIENT_LIBRARY = [
       { id: 'tomato', label: '番茄', hint: '蔬菜 / 果菜' },
@@ -671,6 +678,7 @@
       window.clearTimeout(localDraftSaveTimer);
       localDraftSaveTimer = window.setTimeout(persistLocalDraft, 180);
     }
+    window.addEventListener('beforeunload', persistLocalDraft);
     function restoreLocalDraft() {
       // P-02 进入创新工作台时，查询参数代表一条新的跨页面流程；
       // 不要被同名菜品的旧本机草稿抢走入口，否则用户会看见错误的步骤。
@@ -708,7 +716,7 @@
             groupId: step?.groupId || `group-fallback-${index + 1}`,
             order: index + 1,
             title: step?.title || `第 ${index + 1} 步`,
-            detail: step?.detail || step?.notes || '按本步对象完成操作。',
+            detail: step?.detail || step?.notes || '按这一步的材料完成操作。',
             notes: step?.notes || step?.detail || '',
             doneWhen: step?.doneWhen || step?.target || '',
             items: Array.isArray(step?.items) ? step.items : [],
@@ -888,9 +896,9 @@
       state.flowReviewMode = false;
       state.flowSaved = false;
       state.draftStatus = improve
-        ? '已带入原料理的 ' + state.groups.length + ' 步和 ' + state.objectPool.length + ' 个对象 · 请先确认材料，再逐步检查'
+        ? '已带入原料理的 ' + state.groups.length + ' 步和 ' + state.objectPool.length + ' 项材料 · 请先确认，再逐步检查'
         : carriesReference
-          ? '已带入参考内容的 ' + state.groups.length + ' 步和 ' + state.objectPool.length + ' 个对象 · 请先确认，再逐步整理'
+          ? '已带入参考内容的 ' + state.groups.length + ' 步和 ' + state.objectPool.length + ' 项材料 · 请先确认，再逐步整理'
         : '先配置这次要用的原材料、调料和厨具，再进入第一步';
       state.lastAction = 'innovation_workbench_seeded:' + mode;
       ensureFlowRelations();
@@ -966,7 +974,7 @@
       return ({ home: '首页目的入口', recipe_detail: '料理详情页', meal_complete: '完成页', innovation: '创新版本页', standalone: '教程原型入口' })[state.entrySource] ?? '教程入口';
     }
     function screenLabel() {
-      return ({ S50_INGREDIENTS: '教程素材工作台', S50_CANVAS: '教程素材工作台', S51_FLOW: '流程草稿', S52: '检查与保存', COOKING_MODE: '烹饪模式' })[state.screen] ?? '教程';
+      return ({ S50_INGREDIENTS: '教程工作台', S50_CANVAS: '教程工作台', S51_FLOW: '流程草稿', S52: '检查与保存', COOKING_MODE: '烹饪模式' })[state.screen] ?? '教程';
     }
     function progress() {
       const screens = ['S50_CANVAS', 'S51_FLOW', 'S52', 'COOKING_MODE'];
@@ -1196,7 +1204,7 @@
         steps.push(draftStep(title, clause, '完成本步动作并达到预期状态。', objectKeys));
       });
       if (!steps.length) {
-        steps.push(draftStep('准备食材', '整理已识别的食材、调料和厨具。', '所有需要的对象已准备好。', entities.filter(entity => entity.sourceType !== 'equipment').map(entity => entity.key)));
+        steps.push(draftStep('准备食材', '整理已识别的食材、调料和厨具。', '所有需要的材料已准备好。', entities.filter(entity => entity.sourceType !== 'equipment').map(entity => entity.key)));
         steps.push(draftStep('开始制作', '按照自己的做法完成主要烹饪动作。', '主要动作完成，达到想要的状态。', entities.map(entity => entity.key)));
       }
        return steps;
@@ -1294,7 +1302,7 @@
       state.captureResult = result;
       state.captureDraft = draft;
       state.captureStage = 'review';
-      state.draftStatus = `已识别 ${result.entities.length} 个对象，生成 ${draft.length} 步草稿，等待确认`;
+      state.draftStatus = `已识别 ${result.entities.length} 项材料，整理出 ${draft.length} 步草稿，等待确认`;
       state.lastAction = 'capture_analyzed';
       render();
     }
@@ -1319,7 +1327,7 @@
     }
     function materializeCapture() {
       const result = state.captureResult;
-      if (!result?.entities?.length) { showToast('至少确认一个对象后才能回到记录区'); return false; }
+      if (!result?.entities?.length) { showToast('至少确认一项材料后才能回到记录区'); return false; }
       recordHistory('确认识别结果');
       const pool = result.entities.map((entity, index) => {
         const measurement = normalizeConfirmedMeasurement(entity.measurement);
@@ -1345,7 +1353,7 @@
       state.flowSaved = false;
       state.canvasComplete = false;
       state.captureStage = 'confirmed';
-      state.draftStatus = `已确认 ${pool.length} 个对象 · AI 草稿已生成 ${state.groups.length} 步`;
+      state.draftStatus = `已确认 ${pool.length} 项材料 · 已整理出 ${state.groups.length} 步，等待你检查`;
       state.lastAction = 'capture_confirmed';
       return true;
     }
@@ -1495,7 +1503,7 @@
       render();
     }
     function stepTitle(group) { return group?.title?.trim() || group?.label || '未命名步骤'; }
-    function stepObjectSummary(group) { return group?.items?.length ? group.items.map(item => item.label).join('、') : '待放入对象'; }
+    function stepObjectSummary(group) { return group?.items?.length ? group.items.map(item => item.label).join('、') : '待放入材料'; }
     function currentStep() { return state.groups[state.activeStepIndex] ?? null; }
     function savedStepFor(groupId) { return state.savedSteps.find(step => step.groupId === groupId) ?? null; }
     function stepStatus(group, index) {
@@ -1569,7 +1577,7 @@
       const accepted = [...files].filter(file => file.type.startsWith('image/') || file.type.startsWith('video/'));
       if (!accepted.length) { showToast('这里只接收照片、动图或视频'); return; }
       const available = Math.max(0, 6 - (group.media?.length || 0));
-      if (!available) { showToast('每一步最多添加 6 个素材'); return; }
+      if (!available) { showToast('每一步最多添加 6 项材料'); return; }
       recordHistory('添加步骤素材');
       invalidateStepsFrom(groupId);
       group.media = [...(group.media || []), ...accepted.slice(0, available).map(file => ({ id: `media-${state.nextMediaId++}`, name: file.name, type: file.type, kind: mediaKind(file.type), size: file.size }))];
@@ -1592,7 +1600,7 @@
     function validateStepForCache(group) {
       if (!stepHasContent(group)) {
         state.selectedGroupId = group.id;
-        showToast('先填写步骤名称、做法，或添加一个对象');
+        showToast('先填写步骤名称和做法，或添加一项材料');
         return false;
       }
       const incompleteCustom = group.items.find(item => measurementRequiresConfirmation(item) && item.measurement?.mode === 'custom' && measurementNeedsInput(item.measurement));
@@ -2048,16 +2056,16 @@
     }
     function analyzeCanvasCapture() {
       const text = String(state.canvasCaptureText || '').trim();
-      if (!text) { showToast('先说出要补充的对象'); return; }
+      if (!text) { showToast('先说出要补充的材料'); return; }
       const result = parseCaptureText(text);
-      if (!result.entities.length) { showToast('没有识别到对象，可以换一种说法或从抽屉点击加入'); return; }
+      if (!result.entities.length) { showToast('没有识别到材料，可以换一种说法，或从抽屉点击加入'); return; }
       recordHistory('从画布补充对象');
       const before = state.objectPool.length;
       result.entities.forEach((entity, index) => placeEntityOnCanvas(entity, index));
       const added = state.objectPool.length - before;
       state.canvasCaptureText = '';
       state.measureTargetId = null;
-      state.draftStatus = `已从补充语句识别 ${result.entities.length} 个对象，新增 ${added} 个`;
+      state.draftStatus = `已从补充内容识别 ${result.entities.length} 项材料，新增 ${added} 项`;
       state.lastAction = 'canvas_capture_analyzed';
       render();
     }
@@ -2167,7 +2175,7 @@
       const measureGroup = measurementGroupFor(targetInfo);
       const modes = measurementModesFor(targetInfo.item, measureGroup);
       if (!modes.some(candidate => candidate.id === mode)) {
-        showToast('这个对象不支持该计量方式');
+        showToast('这项材料不支持这种计量方式');
         return;
       }
       if (mode === 'ratio' && !ratioEligible(measureGroup)) {
@@ -2299,12 +2307,12 @@
         : `<strong>${escapeHtml(stepTitle(group))}</strong>`;
       return `<article class="canvas-group ${selected ? 'selected' : ''} status-${status.key} ${hover ? 'drop-ready' : ''} ${expanded ? 'expanded' : ''}" draggable="true" data-drag-type="group-instance" data-group-id="${group.id}" style="left:${group.x}px;top:${group.y}px">
         <div class="group-heading"><div class="group-heading-main"><button class="group-status-marker ${status.key}" data-action="toggle-step-editor" data-group-id="${group.id}" aria-label="${status.label}：${expanded ? '收起' : '展开'}${escapeHtml(stepTitle(group))}详细说明">${status.marker}</button>${titleMarkup}</div><small>${status.label}</small></div>
-        <div class="group-items">${group.items.length ? group.items.map(item => `<span class="canvas-item source-${sourceClass(item.sourceType)} ${state.measureTargetId === item.id ? 'selected' : ''}"><button class="group-item" data-action="select-canvas-item" data-canvas-item-id="${item.id}" aria-label="设置${escapeHtml(item.label)}计量">${escapeHtml(item.label)} · ${escapeHtml(measurementText(item.measurement, item))}</button><button class="item-remove" data-action="remove-canvas-item" data-canvas-item-id="${item.id}" aria-label="移除${escapeHtml(item.label)}" title="移除对象">×</button></span>`).join('') : '<span class="group-empty">可填写此步骤，或从侧边添加对象</span>'}</div>
+        <div class="group-items">${group.items.length ? group.items.map(item => `<span class="canvas-item source-${sourceClass(item.sourceType)} ${state.measureTargetId === item.id ? 'selected' : ''}"><button class="group-item" data-action="select-canvas-item" data-canvas-item-id="${item.id}" aria-label="设置${escapeHtml(item.label)}计量">${escapeHtml(item.label)} · ${escapeHtml(measurementText(item.measurement, item))}</button><button class="item-remove" data-action="remove-canvas-item" data-canvas-item-id="${item.id}" aria-label="移除${escapeHtml(item.label)}" title="移除材料">×</button></span>`).join('') : '<span class="group-empty">可填写此步骤，或从侧边添加材料</span>'}</div>
         ${expanded ? stepEditorMarkup(group) : ''}
       </article>`;
     }
     function floatingItemMarkup(item) {
-      return `<span class="floating-item canvas-item source-${sourceClass(item.sourceType)} ${state.measureTargetId === item.id ? 'selected' : ''}" style="left:${item.x}px;top:${item.y}px"><button class="floating-item-value" data-action="select-canvas-item" data-canvas-item-id="${item.id}" aria-label="设置${escapeHtml(item.label)}计量">${escapeHtml(item.label)} · ${escapeHtml(measurementText(item.measurement, item))}</button><button class="item-remove" data-action="remove-canvas-item" data-canvas-item-id="${item.id}" aria-label="移除${escapeHtml(item.label)}" title="移除对象">×</button></span>`;
+      return `<span class="floating-item canvas-item source-${sourceClass(item.sourceType)} ${state.measureTargetId === item.id ? 'selected' : ''}" style="left:${item.x}px;top:${item.y}px"><button class="floating-item-value" data-action="select-canvas-item" data-canvas-item-id="${item.id}" aria-label="设置${escapeHtml(item.label)}计量">${escapeHtml(item.label)} · ${escapeHtml(measurementText(item.measurement, item))}</button><button class="item-remove" data-action="remove-canvas-item" data-canvas-item-id="${item.id}" aria-label="移除${escapeHtml(item.label)}" title="移除材料">×</button></span>`;
     }
     function measurementWheelLabel(value) {
       const raw = String(value ?? '').trim();
@@ -2368,21 +2376,21 @@
       </div></details>`;
     }
     function objectLegendMarkup() {
-      return `<div class="object-legend" aria-label="对象颜色说明"><span class="legend-item ingredient"><i></i>食材</span><span class="legend-item seasoning"><i></i>调料</span><span class="legend-item equipment"><i></i>厨具</span></div>`;
+      return `<div class="object-legend" aria-label="材料分类说明"><span class="legend-item ingredient"><i></i>食材</span><span class="legend-item seasoning"><i></i>调料</span><span class="legend-item equipment"><i></i>厨具</span></div>`;
     }
     function renderCanvas() {
       const hasSelection = Boolean(state.selectedGroupId || state.measureTargetId);
       const current = !state.flowReviewMode && state.activeStepIndex >= state.savedSteps.length ? currentStep() : null;
       const complete = Boolean(!current && state.groups.length);
       const footer = state.flowReviewMode
-        ? `<button class="secondary" data-action="back-workbench">返回素材工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="secondary" data-action="exit-review">继续编辑</button><button class="primary" data-action="save-flow">保存整套流程</button>`
+        ? `<button class="secondary" data-action="back-workbench">返回教程工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="secondary" data-action="exit-review">继续编辑</button><button class="primary" data-action="save-flow">保存整套流程</button>`
         : current
-          ? `<button class="secondary" data-action="back-workbench">返回素材工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="secondary" data-action="finish-flow">完成编排</button><button class="primary" data-action="save-next">下一步</button>`
+          ? `<button class="secondary" data-action="back-workbench">返回教程工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="secondary" data-action="finish-flow">完成编排</button><button class="primary" data-action="save-next">下一步</button>`
           : complete
             ? state.flowSaved
-              ? `<button class="secondary" data-action="back-workbench">返回素材工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="secondary" data-action="add-next-step">继续添加</button><button class="secondary" data-action="check-flow">检查并修改</button><button class="primary" data-action="view-draft">查看教程</button>`
-              : `<button class="secondary" data-action="back-workbench">返回素材工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="secondary" data-action="add-next-step">继续添加</button><button class="secondary" data-action="check-flow">检查并修改</button><button class="primary" data-action="save-flow">保存整套流程</button>`
-            : `<button class="secondary" data-action="back-workbench">返回素材工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="primary" data-action="add-next-step">建立第一步</button>`;
+              ? `<button class="secondary" data-action="back-workbench">返回教程工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="secondary" data-action="add-next-step">继续添加</button><button class="secondary" data-action="check-flow">检查并修改</button><button class="primary" data-action="view-draft">查看教程</button>`
+              : `<button class="secondary" data-action="back-workbench">返回教程工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="secondary" data-action="add-next-step">继续添加</button><button class="secondary" data-action="check-flow">检查并修改</button><button class="primary" data-action="save-flow">保存整套流程</button>`
+            : `<button class="secondary" data-action="back-workbench">返回教程工作台</button><button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="primary" data-action="add-next-step">建立第一步</button>`;
       return `<div class="content canvas-content"><div class="content-main"><div class="eyebrow debug-only">S50 · 记录区与步骤</div>${stepFlowMarkup()}${objectLegendMarkup()}
           <div class="canvas-stage" aria-label="教程工作区">
             <button class="edge-trigger left" data-action="toggle-drawer" data-drawer="left" aria-label="打开原料抽屉"></button>
@@ -2396,7 +2404,7 @@
           ${selectedIngredientsDrawer()}${seasoningDrawer()}${equipmentDrawer()}
           ${flowSavePromptMarkup()}
         </div>
-       <div class="canvas-actions"><span class="muted small">${state.groups.length} 个步骤 · ${state.groups.reduce((total, group) => total + group.items.length, 0) + state.floatingItems.length} 个对象</span><span class="muted small">${escapeHtml(state.draftStatus || '草稿尚未暂存')}</span></div>
+       <div class="canvas-actions"><span class="muted small">${state.groups.length} 个步骤 · ${state.groups.reduce((total, group) => total + group.items.length, 0) + state.floatingItems.length} 项材料</span><span class="muted small">${escapeHtml(state.draftStatus || '草稿尚未暂存')}</span></div>
        </div><div class="actions canvas-footer">${footer}</div></div>`;
     }
     function captureEntityMarkup(entity) {
@@ -2408,14 +2416,14 @@
       const mode = innovationWorkbenchMode();
       if (mode === 'innovation-improve') return '来源：原菜步骤，带入后可修改';
       if (mode === 'innovation-create' && ['video', 'completed'].includes(state.workflowSource)) return '来源：参考内容，带入后可修改';
-      if (String(state.captureText || '').trim()) return '来源：你的原始记录，仅做步骤分段';
-      return '来源：已确认对象，系统生成起始草稿';
+      if (String(state.captureText || '').trim()) return '来源：你的记录，系统按步骤整理';
+      return '来源：已确认材料，系统整理了一个起始草稿';
     }
     function captureReviewMarkup() {
       const result = state.captureResult || { entities: [], unknown: [] };
       const draft = state.captureDraft || [];
       const unknown = result.unknown?.length ? `<div class="capture-unknown"><strong>未识别内容</strong><span>${result.unknown.map(item => escapeHtml(item)).join(' · ')}</span><small>可以确认后再补充，不会被系统擅自加入。</small></div>` : '';
-      return `<section class="capture-review"><div class="spread"><strong>确认整理结果</strong><span class="muted small">${result.entities.length} 个对象 · ${draft.length} 步草稿</span></div><p class="capture-raw"><span>原始记录</span>${escapeHtml(result.rawText || state.captureText)}</p><div class="capture-entities">${result.entities.length ? result.entities.map(captureEntityMarkup).join('') : '<span class="muted small">没有识别到对象，请修改原始记录后重试。</span>'}</div>${unknown}<div class="capture-draft"><div class="spread"><strong>步骤草稿</strong><span class="muted small">${escapeHtml(captureDraftSourceLabel())}</span></div><ol>${draft.map(step => `<li><strong>${escapeHtml(step.title)}</strong><span>${escapeHtml(step.notes)}</span></li>`).join('')}</ol></div><div class="capture-review-actions"><button class="secondary" data-action="reset-capture">返回编辑</button><button class="primary" data-action="confirm-capture" ${result.entities.length ? '' : 'disabled'}>确认并保留到记录画布</button></div></section>`;
+      return `<section class="capture-review"><div class="spread"><strong>确认整理结果</strong><span class="muted small">${result.entities.length} 项材料 · ${draft.length} 步草稿</span></div><p class="capture-raw"><span>你的记录</span>${escapeHtml(result.rawText || state.captureText)}</p><div class="capture-entities">${result.entities.length ? result.entities.map(captureEntityMarkup).join('') : '<span class="muted small">没有识别到材料，请修改原始记录后重试。</span>'}</div>${unknown}<div class="capture-draft"><div class="spread"><strong>步骤草稿</strong><span class="muted small">${escapeHtml(captureDraftSourceLabel())}</span></div><ol>${draft.map(step => `<li><strong>${escapeHtml(step.title)}</strong><span>${escapeHtml(step.notes)}</span></li>`).join('')}</ol></div><div class="capture-review-actions"><button class="secondary" data-action="reset-capture">返回编辑</button><button class="primary" data-action="confirm-capture" ${result.entities.length ? '' : 'disabled'}>确认并保留到记录画布</button></div></section>`;
     }
     function tutorialCaptureWorkbenchMarkup() {
       const review = state.captureStage === 'review';
@@ -2432,21 +2440,21 @@
         ? Math.max(180, Math.min(560, maxY + (state.measureTargetId ? 208 : 86)))
         : 46;
       const captureTrashMarkup = state.objectPool.length
-        ? `<button class="capture-trash-zone" data-drop-trash="true" aria-label="拖到此处删除对象" title="拖到此处删除对象"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>`
+        ? `<button class="capture-trash-zone" data-drop-trash="true" aria-label="拖到此处删除材料" title="拖到此处删除材料"><svg class="trash-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3m-8 0 1 13h8l1-13M10 11v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>`
         : '';
       const composerNote = state.objectPool.length
-        ? '可继续修改内容；已经确认的对象计量会保留，确认后再开始编排步骤。'
+        ? '可继续修改内容；已经确认的材料计量会保留，确认后再开始编排步骤。'
         : '可继续修改内容，确认后再开始编排步骤。';
       return `<section class="capture-composer ${confirmed ? 'confirmed' : ''} ${state.measureTargetId ? 'has-selection' : ''}" data-canvas-board="true" data-record-canvas="true" aria-label="教程记录"><div class="capture-panel-head"><strong>${confirmed ? '记录已确认' : '记录内容'}</strong><span class="muted small">${status}</span></div><div class="capture-canvas-object-layer" style="min-height:${objectLayerHeight}px">${objectMarkup}${captureTrashMarkup}</div><div class="capture-canvas-text-control"><textarea id="capture-input" data-capture-field="captureText" placeholder="例如：番茄切块，鸡蛋打散；先炒蛋，再炒番茄，最后合并调味。">${escapeHtml(sourceText)}</textarea>${voiceButtonMarkup('capture-input', '语音输入记录内容')}</div><div class="capture-actions"><button class="primary" data-action="analyze-capture" ${sourceText.trim() || state.activeIngredients.length || state.objectPool.length ? '' : 'disabled'}>${buttonLabel}</button></div><p class="capture-composer-note">${composerNote}</p></section>`;
     }
     function renderIngredients() {
       const available = allIngredients();
       const review = state.captureStage === 'review';
-      return `<div class="content"><div class="content-main"><div class="eyebrow debug-only">S50-1 · 素材采集</div><div><h1>说说你手边有什么</h1><p class="muted">可以一次说完原料、调料、厨具和想做的菜。Food-Cook 先整理成草稿，再由你确认。</p></div><section class="capture-panel"><div class="capture-panel-head"><strong>一次说清</strong><span class="muted small">支持语音或文字</span></div><div class="capture-input-control"><textarea id="capture-input" data-capture-field="captureText" placeholder="例如：我有两个番茄、三个鸡蛋、盐少许和油，想做番茄炒蛋，先炒蛋再炒番茄，最后合在一起。">${escapeHtml(state.captureText)}</textarea>${voiceButtonMarkup('capture-input', '语音输入采集内容')}</div><div class="capture-actions"><button class="primary" data-action="analyze-capture" ${state.captureText.trim() || state.activeIngredients.length ? '' : 'disabled'}>${review ? '重新整理草稿' : '识别并生成草稿'}</button></div></section>${review ? captureReviewMarkup() : ''}<details class="manual-capture" ${state.manualCaptureOpen ? 'open' : ''}><summary>也可以手动补充原料</summary><div class="manual-capture-body"><div class="ingredient-grid compact">${available.map(item => `<button class="ingredient-choice ${state.activeIngredients.includes(item.id) ? 'selected' : ''}" data-action="toggle-ingredient" data-ingredient-id="${item.id}"><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.hint)}</small></button>`).join('')}</div><div class="field"><label>自己补充一种原料</label><div class="ingredient-input-row"><input id="ingredient-quick-input" type="text" placeholder="例如：香葱、牛肉">${voiceButtonMarkup('ingredient-quick-input', '语音输入原料')}<button class="secondary" data-action="add-ingredient">添加</button></div></div><div class="selected-strip"><span class="muted small">已选：</span>${state.activeIngredients.length ? state.activeIngredients.map(id => `<span class="chip">${escapeHtml(sourceById('ingredient', id).label)}</span>`).join('') : '<span class="chip empty">还没有选择</span>'}</div></div></details></div><div class="actions">${review ? '<button class="ghost" data-action="reset-capture">重新开始</button>' : '<span class="muted small">也可以展开下方手动选择</span>'}</div></div>`;
+      return `<div class="content"><div class="content-main"><div class="eyebrow debug-only">S50-1 · 素材采集</div><div><h1>说说你手边有什么</h1><p class="muted">可以一次说完原料、调料、厨具和想做的菜。系统先整理成草稿，再由你确认。</p></div><section class="capture-panel"><div class="capture-panel-head"><strong>一次说清</strong><span class="muted small">支持语音或文字</span></div><div class="capture-input-control"><textarea id="capture-input" data-capture-field="captureText" placeholder="例如：我有两个番茄、三个鸡蛋、盐少许和油，想做番茄炒蛋，先炒蛋再炒番茄，最后合在一起。">${escapeHtml(state.captureText)}</textarea>${voiceButtonMarkup('capture-input', '语音输入采集内容')}</div><div class="capture-actions"><button class="primary" data-action="analyze-capture" ${state.captureText.trim() || state.activeIngredients.length ? '' : 'disabled'}>${review ? '重新整理草稿' : '识别并生成草稿'}</button></div></section>${review ? captureReviewMarkup() : ''}<details class="manual-capture" ${state.manualCaptureOpen ? 'open' : ''}><summary>也可以手动补充原料</summary><div class="manual-capture-body"><div class="ingredient-grid compact">${available.map(item => `<button class="ingredient-choice ${state.activeIngredients.includes(item.id) ? 'selected' : ''}" data-action="toggle-ingredient" data-ingredient-id="${item.id}"><strong>${escapeHtml(item.label)}</strong><small>${escapeHtml(item.hint)}</small></button>`).join('')}</div><div class="field"><label>自己补充一种原料</label><div class="ingredient-input-row"><input id="ingredient-quick-input" type="text" placeholder="例如：香葱、牛肉">${voiceButtonMarkup('ingredient-quick-input', '语音输入原料')}<button class="secondary" data-action="add-ingredient">添加</button></div></div><div class="selected-strip"><span class="muted small">已选：</span>${state.activeIngredients.length ? state.activeIngredients.map(id => `<span class="chip">${escapeHtml(sourceById('ingredient', id).label)}</span>`).join('') : '<span class="chip empty">还没有选择</span>'}</div></div></details></div><div class="actions">${review ? '<button class="ghost" data-action="reset-capture">重新开始</button>' : '<span class="muted small">也可以展开下方手动选择</span>'}</div></div>`;
     }
     function objectPoolItemMarkup(item) {
       const confidence = measurementNeedsInput(item.measurement) ? (measurementIsOptional(item) ? '数量可选' : '数量未设') : '已确认';
-      return `<article class="object-instance source-${sourceClass(item.sourceType)} ${state.measureTargetId === item.id ? 'selected' : ''}" draggable="true" data-drag-type="object-instance" data-object-id="${item.id}" style="left:${item.x}px;top:${item.y}px"><div class="object-instance-head"><strong>${escapeHtml(item.label)}</strong><small>${confidence}</small></div><button class="object-instance-value" data-action="select-canvas-item" data-canvas-item-id="${item.id}" aria-label="设置${escapeHtml(item.label)}计量">${escapeHtml(measurementText(item.measurement, item))}</button><button class="item-remove" data-action="remove-canvas-item" data-canvas-item-id="${item.id}" aria-label="移除${escapeHtml(item.label)}" title="移除对象">×</button></article>`;
+      return `<article class="object-instance source-${sourceClass(item.sourceType)} ${state.measureTargetId === item.id ? 'selected' : ''}" draggable="true" data-drag-type="object-instance" data-object-id="${item.id}" style="left:${item.x}px;top:${item.y}px"><div class="object-instance-head"><strong>${escapeHtml(item.label)}</strong><small>${confidence}</small></div><button class="object-instance-value" data-action="select-canvas-item" data-canvas-item-id="${item.id}" aria-label="设置${escapeHtml(item.label)}计量">${escapeHtml(measurementText(item.measurement, item))}</button><button class="item-remove" data-action="remove-canvas-item" data-canvas-item-id="${item.id}" aria-label="移除${escapeHtml(item.label)}" title="移除材料">×</button></article>`;
     }
     function captureCanvasObjectMarkup(item) {
       const x = Number.isFinite(Number(item.x)) ? Number(item.x) : 20;
@@ -2459,11 +2467,11 @@
       const measureShift = selected ? Math.min(0, maxExpandedX - x) : 0;
       const valueMarkup = selected ? '' : `<button class="capture-canvas-object-value" data-action="select-canvas-item" data-canvas-item-id="${item.id}" aria-label="设置${escapeHtml(item.label)}计量">${escapeHtml(measurementText(item.measurement, item))}</button>`;
       const positionStyle = `left:${x}px;top:${y}px;${selected ? `--measure-shift:${measureShift}px;` : ''}`;
-      const removeMarkup = selected ? '' : `<button class="item-remove" data-action="remove-canvas-item" data-canvas-item-id="${item.id}" aria-label="移除${escapeHtml(item.label)}" title="移除对象">×</button>`;
+      const removeMarkup = selected ? '' : `<button class="item-remove" data-action="remove-canvas-item" data-canvas-item-id="${item.id}" aria-label="移除${escapeHtml(item.label)}" title="移除材料">×</button>`;
       return `<article class="capture-canvas-object source-${sourceClass(item.sourceType)} ${selected ? 'selected measure-target' : ''}" draggable="true" data-drag-type="object-instance" data-object-id="${item.id}" style="${positionStyle}"><div class="capture-canvas-object-head"><strong>${escapeHtml(item.label)}</strong></div>${valueMarkup}${selected ? inlineMeasurementMarkup(item, measureGroup) : ''}${removeMarkup}</article>`;
     }
     function canvasCaptureMarkup() {
-      return `<details class="canvas-capture"><summary>补充一句对象（可选）</summary><div class="canvas-capture-body"><div class="canvas-capture-control"><textarea id="canvas-capture-input" data-canvas-capture-field="canvasCaptureText" placeholder="例如：还要一把葱、半勺盐和一个碗">${escapeHtml(state.canvasCaptureText || '')}</textarea>${voiceButtonMarkup('canvas-capture-input', '语音补充对象')}</div><div class="canvas-capture-actions"><button class="primary" data-action="analyze-object-capture" ${state.canvasCaptureText.trim() ? '' : 'disabled'}>识别并加入对象</button></div></div></details>`;
+      return `<details class="canvas-capture"><summary>补充一句材料（可选）</summary><div class="canvas-capture-body"><div class="canvas-capture-control"><textarea id="canvas-capture-input" data-canvas-capture-field="canvasCaptureText" placeholder="例如：还要一把葱、半勺盐和一个碗">${escapeHtml(state.canvasCaptureText || '')}</textarea>${voiceButtonMarkup('canvas-capture-input', '语音补充材料')}</div><div class="canvas-capture-actions"><button class="primary" data-action="analyze-object-capture" ${state.canvasCaptureText.trim() ? '' : 'disabled'}>识别并加入材料</button></div></div></details>`;
     }
     function innovationWorkbenchCopy() {
       const mode = innovationWorkbenchMode();
@@ -2482,13 +2490,13 @@
       const flowCount = state.groups.length;
       const carryover = state.captureResult?.entities?.length || 0;
       const carryoverText = copy.intro || (carryover
-        ? '已记录 ' + carryover + ' 项对象。确认后进入步骤编排。'
+        ? '已记录 ' + carryover + ' 项材料。确认后进入步骤编排。'
         : '请在记录区输入原始做法，或从边缘拖入食材、调料和厨具。');
       const hasDraftData = Boolean(state.captureText.trim() || state.canvasCaptureText.trim() || objectCount || flowCount || state.captureStage === 'review');
       const resetButton = `<button class="danger" data-action="reset-draft" ${hasDraftData ? '' : 'disabled'}>重新开始</button>`;
       const nextLabel = innovationWorkbenchMode() ? '进入第一步' : '下一步';
       const footer = `${resetButton}<button class="ghost" data-action="undo" ${state.undoStack?.length ? '' : 'disabled'}>撤销</button><button class="primary" data-action="go-flow" ${objectCount || flowCount ? '' : 'disabled'}>${nextLabel}</button>`;
-      return `<div class="content canvas-content"><div class="content-main"><section class="workbench-shell" aria-label="教程素材工作台"><div class="workbench-shell-head"><div class="workbench-intro"><div class="eyebrow debug-only">S50 · 教程素材工作台</div><h1>${escapeHtml(copy.heading)}</h1><p class="muted">${carryoverText}</p></div>${objectLegendMarkup()}</div><div class="object-canvas-stage" aria-label="教程记录区"><button class="edge-trigger left" data-action="toggle-drawer" data-drawer="left" aria-label="打开食材抽屉"></button><button class="edge-trigger right-top" data-action="toggle-drawer" data-drawer="seasoning" aria-label="打开调料抽屉"></button><button class="edge-trigger right-bottom" data-action="toggle-drawer" data-drawer="equipment" aria-label="打开厨具抽屉"></button>${drawerBackdropMarkup()}${tutorialCaptureWorkbenchMarkup()}${selectedIngredientsDrawer()}${seasoningDrawer()}${equipmentDrawer()}</div></section><div class="canvas-actions debug-only"><span class="muted small">${objectCount} 个对象 · ${flowCount} 步草稿</span><span class="muted small">${escapeHtml(state.draftStatus || '等待确认')}</span></div></div><div class="actions canvas-footer">${footer}</div></div>`;
+      return `<div class="content canvas-content"><div class="content-main"><section class="workbench-shell" aria-label="教程工作台"><div class="workbench-shell-head"><div class="workbench-intro"><div class="eyebrow debug-only">S50 · 教程工作台</div><h1>${escapeHtml(copy.heading)}</h1><p class="muted">${carryoverText}</p></div>${objectLegendMarkup()}</div><div class="object-canvas-stage" aria-label="教程记录区"><button class="edge-trigger left" data-action="toggle-drawer" data-drawer="left" aria-label="打开食材抽屉"></button><button class="edge-trigger right-top" data-action="toggle-drawer" data-drawer="seasoning" aria-label="打开调料抽屉"></button><button class="edge-trigger right-bottom" data-action="toggle-drawer" data-drawer="equipment" aria-label="打开厨具抽屉"></button>${drawerBackdropMarkup()}${tutorialCaptureWorkbenchMarkup()}${selectedIngredientsDrawer()}${seasoningDrawer()}${equipmentDrawer()}</div></section><div class="canvas-actions debug-only"><span class="muted small">${objectCount} 项材料 · ${flowCount} 步草稿</span><span class="muted small">${escapeHtml(state.draftStatus || '等待确认')}</span></div></div><div class="actions canvas-footer">${footer}</div></div>`;
     }
     function syncResetDraftButton() {
       const button = document.querySelector('[data-action="reset-draft"]');
@@ -2598,12 +2606,12 @@
     function flowStepMarkup(group, index) {
       const status = stepStatus(group, index);
       const editing = state.flowReviewMode ? state.selectedGroupId === group.id : index === state.activeStepIndex;
-      const objectMarkup = group.items?.length ? group.items.map(item => flowObjectChipMarkup(item, group, editing)).join('') : '<span class="muted small">暂未自动关联对象</span>';
+      const objectMarkup = group.items?.length ? group.items.map(item => flowObjectChipMarkup(item, group, editing)).join('') : '<span class="muted small">暂未自动关联材料</span>';
       if (!editing) return `<article class="flow-step-card ${status.key}"><button class="flow-step-summary" data-action="select-flow-step" data-group-id="${group.id}" aria-label="打开第 ${index + 1} 步"><div class="flow-step-head"><span class="step-status-circle ${status.key}">${index + 1}</span><strong>${escapeHtml(stepTitle(group))}</strong><small>${status.label}</small></div>${flowRelationMarkup(group, index)}<div class="flow-step-summary"><strong>${escapeHtml(group.notes || '尚未填写具体操作步骤')}</strong><span>${escapeHtml(group.doneWhen || '尚未填写完成标准')}</span><div class="flow-step-objects">${objectMarkup}</div></div></button></article>`;
       const reorderControls = state.flowReviewMode ? `<button data-action="move-flow-step" data-group-id="${group.id}" data-direction="up">上移</button><button data-action="move-flow-step" data-group-id="${group.id}" data-direction="down">下移</button>` : '';
       const pair = state.flowReviewMode ? parallelPair(group.id) : null;
       const parallelControl = pair ? `<button data-action="toggle-parallel-pair" data-group-id="${group.id}">${pair.parallel ? '取消并行' : '与下一步并行'}</button>` : '';
-      return `<article class="flow-step-card ${status.key}"><div class="flow-step-head"><span class="step-status-circle ${status.key}">${index + 1}</span><strong>第 ${index + 1} 步</strong><small>${status.label}</small></div>${flowRelationMarkup(group, index)}<div class="flow-step-editor"><div class="field-control"><input id="flow-title-${group.id}" type="text" value="${escapeHtml(group.title || '')}" data-group-id="${group.id}" data-group-field="title" aria-label="第 ${index + 1} 步名称" placeholder="例如：炒鸡蛋">${voiceButtonMarkup('flow-title-' + group.id, '语音输入步骤名称')}</div><div class="flow-step-objects"><span class="muted small">自动关联对象</span>${objectMarkup}</div><div class="field"><label>具体操作步骤</label><div class="field-control"><textarea id="flow-notes-${group.id}" data-group-id="${group.id}" data-group-field="notes" placeholder="例如：锅热后倒油，倒入蛋液，推动成块。">${escapeHtml(group.notes || '')}</textarea>${voiceButtonMarkup('flow-notes-' + group.id, '语音输入具体操作步骤')}</div></div><div class="field"><label>完成标准</label><div class="field-control"><textarea id="flow-done-${group.id}" data-group-id="${group.id}" data-group-field="doneWhen" placeholder="例如：蛋液凝固但仍保持柔软">${escapeHtml(group.doneWhen || '')}</textarea>${voiceButtonMarkup('flow-done-' + group.id, '语音输入完成标准')}</div></div>${stepMediaMarkup(group)}<div class="flow-step-controls">${parallelControl}${reorderControls}<button class="danger" data-action="delete-flow-step" data-group-id="${group.id}">删除步骤</button></div></div></article>`;
+      return `<article class="flow-step-card ${status.key}"><div class="flow-step-head"><span class="step-status-circle ${status.key}">${index + 1}</span><strong>第 ${index + 1} 步</strong><small>${status.label}</small></div>${flowRelationMarkup(group, index)}<div class="flow-step-editor"><div class="field-control"><input id="flow-title-${group.id}" type="text" value="${escapeHtml(group.title || '')}" data-group-id="${group.id}" data-group-field="title" aria-label="第 ${index + 1} 步名称" placeholder="例如：炒鸡蛋">${voiceButtonMarkup('flow-title-' + group.id, '语音输入步骤名称')}</div><div class="flow-step-objects"><span class="muted small">自动关联材料</span>${objectMarkup}</div><div class="field"><label>具体操作步骤</label><div class="field-control"><textarea id="flow-notes-${group.id}" data-group-id="${group.id}" data-group-field="notes" placeholder="例如：锅热后倒油，倒入蛋液，推动成块。">${escapeHtml(group.notes || '')}</textarea>${voiceButtonMarkup('flow-notes-' + group.id, '语音输入具体操作步骤')}</div></div><div class="field"><label>完成标准</label><div class="field-control"><textarea id="flow-done-${group.id}" data-group-id="${group.id}" data-group-field="doneWhen" placeholder="例如：蛋液凝固但仍保持柔软">${escapeHtml(group.doneWhen || '')}</textarea>${voiceButtonMarkup('flow-done-' + group.id, '语音输入完成标准')}</div></div>${stepMediaMarkup(group)}<div class="flow-step-controls">${parallelControl}${reorderControls}<button class="danger" data-action="delete-flow-step" data-group-id="${group.id}">删除步骤</button></div></div></article>`;
     }
     function renderFlowDraft() {
       const total = state.groups.length;
@@ -2623,9 +2631,9 @@
         : state.flowReviewMode
           ? `<section class="flow-review-list" aria-label="全部流程步骤"><p class="flow-review-note">点击任一步骤即可展开查看或修改，完成后保存。</p>${tutorialMetaMarkup()}${state.groups.map((group, index) => flowStepMarkup(group, index)).join('')}</section>`
         : current
-          ? `<section class="flow-focus-surface" data-flow-swipe-surface="true" aria-label="第 ${currentIndex + 1} 步编辑区">${!state.flowSwipeHintSeen && currentIndex === 0 ? '<div class="flow-swipe-hint debug-only" role="note">← 左划上一步　·　右划下一步 →<br><span class="small">当前步骤会先保存；不改就点击“确认并下一步”或右滑</span></div>' : ''}${flowStepMarkup(current, currentIndex)}</section>`
-          : '<div class="step-empty">还没有流程步骤，请返回记录区确认对象。</div>';
-      const gestureLabel = current ? (currentIndex === total - 1 ? '右滑添加下一步' : '右滑下一步') : '';
+          ? `<section class="flow-focus-surface" data-flow-swipe-surface="true" aria-label="第 ${currentIndex + 1} 步编辑区">${!state.flowSwipeHintSeen && currentIndex === 0 ? '<div class="flow-swipe-hint debug-only" role="note">左边缘右滑：上一步　·　右边缘左滑：下一步<br><span class="small">当前步骤会先保存；不改就点击“确认并下一步”或从右边缘左滑</span></div>' : ''}${flowStepMarkup(current, currentIndex)}</section>`
+          : '<div class="step-empty">还没有流程步骤，请返回记录区确认材料。</div>';
+      const gestureLabel = current ? (currentIndex === total - 1 ? '右边缘左滑添加下一步' : '右边缘左滑下一步') : '';
       return `<div class="content flow-content flow-focused-content"><div class="content-main"><div class="flow-focus-header"><span class="eyebrow debug-only">S51 · 流程草稿</span><span class="flow-focus-count">${current ? `${currentIndex + 1} / ${total}` : '已完成'}</span>${gestureLabel ? `<span class="flow-focus-gesture" aria-label="${gestureLabel}" title="${gestureLabel}"><span class="flow-next-arrow" aria-hidden="true">→</span><span class="flow-next-label">下一步</span></span>` : ''}</div>${focusBody}</div><div class="actions canvas-footer">${footer}</div></div>`;
     }
     function materializeDraftGroups(drafts) {
@@ -2637,7 +2645,7 @@
     }
     function ensureFlowDraft() {
       if (state.groups.length) return true;
-      if (!state.objectPool.length) { showToast('先确认至少一个对象'); return false; }
+      if (!state.objectPool.length) { showToast('先确认至少一项材料'); return false; }
       if (!state.captureText.trim()) {
         // 只有拖入对象、还没有说出做法时，不凭空生成两张泛化步骤卡。
         // 先给一个空白起点并带上对象，用户填写第一步后再按需添加后续步骤。
@@ -2728,7 +2736,7 @@
       state.measureTargetId = null;
       state.flowSavePromptOpen = false;
       state.stepEditorOpen = false;
-      state.draftStatus = `正在查看第 ${nextIndex + 1} 步 · 左划上一步，右划下一步`;
+      state.draftStatus = `正在查看第 ${nextIndex + 1} 步 · 左边缘右滑上一步，右边缘左滑下一步`;
       state.lastAction = `flow_swiped:${direction < 0 ? 'previous' : 'next'}`;
       render();
     }
@@ -2861,12 +2869,12 @@
       return `<section class="flow-save-prompt" role="dialog" aria-label="保存整套流程"><h3>${innovationWorkbenchMode() ? '步骤已逐步确认' : '这套教程已准备好'}</h3><p>${reviewNote}</p>${tutorialMetaMarkup()}<div class="flow-save-actions"><button data-action="check-flow">检查并修改</button><button data-action="add-next-flow-step">继续添加步骤</button><button data-action="start-cooking">试做验证（可选）</button><button class="primary-action" data-action="save-flow" ${reviewCount ? 'disabled' : ''}>保存整套流程</button>${innovationReturnButtonMarkup('确认并返回创新流程')}<button data-action="defer-flow">暂不保存</button></div></section>`;
     }
     function draftStepMarkup(step, index) {
-      const items = step.items?.length ? step.items.map(item => `<span class="tag source-${sourceClass(item.sourceType)}"><strong>${escapeHtml(item.label)}</strong> · ${escapeHtml(measurementText(item.measurement, item))}</span>`).join('') : '<span class="tag">未配置对象</span>';
+      const items = step.items?.length ? step.items.map(item => `<span class="tag source-${sourceClass(item.sourceType)}"><strong>${escapeHtml(item.label)}</strong> · ${escapeHtml(measurementText(item.measurement, item))}</span>`).join('') : '<span class="tag">未配置材料</span>';
       const media = step.media?.length ? `<div class="draft-media"><span class="muted small">素材：</span>${step.media.map(item => `<span class="media-chip compact"><strong>${escapeHtml(item.kind)}</strong> · ${escapeHtml(item.name)}</span>`).join('')}</div>` : '';
       const doneWhen = step.doneWhen ? `<p class="muted small"><strong>完成标准：</strong>${escapeHtml(step.doneWhen)}</p>` : '';
       const dependencyLabels = (step.dependsOn || []).map(id => stepTitle(groupById(id))).filter(Boolean);
       const relation = dependencyLabels.length > 1 ? `汇合：等待${dependencyLabels.join('、')}完成` : dependencyLabels.length ? `接在“${dependencyLabels[0]}”之后` : '起点步骤';
-      return `<article class="draft-step"><div class="draft-step-head"><span>第 ${index + 1} 步</span><strong>${escapeHtml(step.title)}</strong></div><p class="draft-relation">${escapeHtml(relation)}</p>${innovationChangeMarkup(step, index)}<p class="muted small">${escapeHtml(step.detail || '按本步对象完成操作')}</p>${doneWhen}<div class="tag-list">${items}</div>${media}</article>`;
+      return `<article class="draft-step"><div class="draft-step-head"><span>第 ${index + 1} 步</span><strong>${escapeHtml(step.title)}</strong></div><p class="draft-relation">${escapeHtml(relation)}</p>${innovationChangeMarkup(step, index)}<p class="muted small">${escapeHtml(step.detail || '按这一步的材料完成操作')}</p>${doneWhen}<div class="tag-list">${items}</div>${media}</article>`;
     }
     function formatCookingTimer(seconds) {
       const safe = Math.max(0, Number(seconds) || 0);
@@ -2940,9 +2948,9 @@
     function speakCookingStep() {
       const step = cookingStepData();
       if (!step) return;
-      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { showToast('当前浏览器不支持语音提示'); return; }
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { showToast('当前设备暂不支持语音提示，可继续看文字步骤。'); return; }
       window.speechSynthesis.cancel();
-      const text = `${step.title}。${step.notes || step.detail || '按本步对象完成操作'}。完成标准：${step.doneWhen || '按实际状态判断。'}`;
+      const text = `${step.title}。${step.notes || step.detail || '按这一步的材料完成操作'}。完成标准：${step.doneWhen || '按实际状态判断。'}`;
       const utterance = new SpeechSynthesisUtterance(text);
       let preference = {};
       try { preference = JSON.parse(localStorage.getItem('food-cook:voice-preference') || '{}'); } catch (error) { /* ignore unavailable storage */ }
@@ -3044,7 +3052,7 @@
       const index = state.cookingStepIndex;
       const completed = (state.cookingCompletedSteps || []).includes(index);
       const previousDisabled = index <= 0;
-      return `<div class="content cooking-content"><div class="content-main"><div class="cooking-focus-header"><span class="eyebrow">烹饪模式</span><span class="cooking-focus-count">${index + 1} / ${total}</span></div><section class="cooking-step" data-cooking-swipe-surface="true" aria-label="第 ${index + 1} 步烹饪区"><div class="cooking-step-kicker">第 ${index + 1} 步</div><h1>${escapeHtml(step.title)}</h1>${cookingObjectMarkup(step)}<section class="cooking-instruction"><h2>具体操作</h2><p>${escapeHtml(step.notes || step.detail || '按本步对象完成操作。')}</p></section><section class="cooking-done"><h2>完成标准</h2><p>${escapeHtml(step.doneWhen || '根据食材状态判断完成。')}</p></section>${cookingTimerMarkup()}<button class="secondary cooking-speak" data-action="speak-cooking-step">听一遍提示</button></section></div><div class="actions cooking-footer"><button class="secondary" data-action="leave-cooking">退出</button><button class="ghost" data-action="cooking-previous" ${previousDisabled ? 'disabled' : ''}>上一步</button><button class="primary" data-action="complete-cooking-step">${completed ? '已完成 · 下一步' : index === total - 1 ? '完成这一步' : '完成并下一步'}</button></div></div>`;
+      return `<div class="content cooking-content"><div class="content-main"><div class="cooking-focus-header"><span class="eyebrow">烹饪模式</span><span class="cooking-focus-count">${index + 1} / ${total}</span></div><section class="cooking-step" data-cooking-swipe-surface="true" aria-label="第 ${index + 1} 步烹饪区"><div class="cooking-step-kicker">第 ${index + 1} 步</div><h1>${escapeHtml(step.title)}</h1>${cookingObjectMarkup(step)}<section class="cooking-instruction"><h2>具体操作</h2><p>${escapeHtml(step.notes || step.detail || '按这一步的材料完成操作。')}</p></section><section class="cooking-done"><h2>完成标准</h2><p>${escapeHtml(step.doneWhen || '根据材料状态判断完成。')}</p></section>${cookingTimerMarkup()}<button class="secondary cooking-speak" data-action="speak-cooking-step">听一遍提示</button></section></div><div class="actions cooking-footer"><button class="secondary" data-action="leave-cooking">退出</button><button class="ghost" data-action="cooking-previous" ${previousDisabled ? 'disabled' : ''}>上一步</button><button class="primary" data-action="complete-cooking-step">${completed ? '已完成 · 下一步' : index === total - 1 ? '完成这一步' : '完成并下一步'}</button></div></div>`;
     }
     function renderS52() {
       const objectSummaryMarkup = configuredObjectSummaryMarkup();
@@ -3057,11 +3065,11 @@
          ? '这是已保存的教程预览。需要实际验证时，可以选择“试做验证”，不会改动已保存内容。'
          : '确认每一步的具体操作和完成标准，保存后即可照着执行。';
       const hasParallel = state.groups.some((group, index) => state.groups.some((candidate, candidateIndex) => candidate.id !== group.id && sameIdSet(flowDependencyIds(candidate, candidateIndex), flowDependencyIds(group, index)))) || state.savedSteps.some(step => (step.dependsOn || []).length > 1);
-      return `<div class="content save-content"><div class="content-main"><div class="eyebrow debug-only">S52 · ${state.flowSaved ? '教程预览' : '教程检查与保存'}</div><div><h1>${heading}</h1><p class="muted">${intro}</p></div><div class="summary-card"><div class="summary-row"><span>教程对象</span><strong>${escapeHtml(state.tutorialObject || '未指定')}</strong></div>${state.flowSaved ? `<div class="summary-row"><span>名称</span><strong>${escapeHtml(state.tutorialTitle || '未命名')}</strong></div><div class="summary-row"><span>${outcome.label}</span><strong>${escapeHtml(outcome.value)}</strong></div>` : tutorialMetaMarkup()}<div class="summary-object-block"><span class="muted small">需要准备</span>${objectSummaryMarkup}</div><div class="summary-row"><span>步骤</span><strong>${state.savedSteps.length}/${state.groups.length} 步已完成</strong></div></div><section class="draft-steps"><div class="spread"><h2>流程结构</h2><span class="muted small">${hasParallel ? '含一层并行分支' : '按步骤顺序执行'}</span></div>${state.savedSteps.length ? state.savedSteps.map(draftStepMarkup).join('') : '<div class="step-empty">还没有步骤，请返回继续编辑。</div>'}</section><div class="notice debug-only"><p><strong>保存边界：</strong>当前只保存私有教程草稿；照片、详细报告、作者审核和共创权限之后再处理。</p></div>${state.draftStatus ? `<div class="notice debug-only"><p>${escapeHtml(state.draftStatus)}</p></div>` : ''}</div><div class="actions"><button class="secondary" data-action="back-canvas">返回流程</button>${saveAction}${innovationReturnButtonMarkup('返回创新流程')}</div></div>`;
+      return `<div class="content save-content"><div class="content-main"><div class="eyebrow debug-only">S52 · ${state.flowSaved ? '教程预览' : '教程检查与保存'}</div><div><h1>${heading}</h1><p class="muted">${intro}</p></div><div class="summary-card"><div class="summary-row"><span>教程菜品</span><strong>${escapeHtml(state.tutorialObject || '未指定')}</strong></div>${state.flowSaved ? `<div class="summary-row"><span>名称</span><strong>${escapeHtml(state.tutorialTitle || '未命名')}</strong></div><div class="summary-row"><span>${outcome.label}</span><strong>${escapeHtml(outcome.value)}</strong></div>` : tutorialMetaMarkup()}<div class="summary-object-block"><span class="muted small">需要准备</span>${objectSummaryMarkup}</div><div class="summary-row"><span>步骤</span><strong>${state.savedSteps.length}/${state.groups.length} 步已完成</strong></div></div><section class="draft-steps"><div class="spread"><h2>流程结构</h2><span class="muted small">${hasParallel ? '含一层并行分支' : '按步骤顺序执行'}</span></div>${state.savedSteps.length ? state.savedSteps.map(draftStepMarkup).join('') : '<div class="step-empty">还没有步骤，请返回继续编辑。</div>'}</section><div class="notice debug-only"><p><strong>保存边界：</strong>当前只保存私有教程草稿；照片、详细报告、作者审核和共创权限之后再处理。</p></div>${state.draftStatus ? `<div class="notice debug-only"><p>${escapeHtml(state.draftStatus)}</p></div>` : ''}</div><div class="actions"><button class="secondary" data-action="back-canvas">返回流程</button>${saveAction}${innovationReturnButtonMarkup('返回创新流程')}</div></div>`;
     }
     function renderHeader() {
       const open = Boolean(state.topFlowOpen);
-      return `<header class="app-header ${open ? 'flow-open' : ''}"><button class="top-flow-edge" data-action="toggle-top-flow" aria-label="从顶部下滑查看流程进度" aria-expanded="${open}"></button><div class="app-header-top"><div class="brand">Food-Cook</div><div class="context debug-only">P-03 · ${screenLabel()}</div></div><div class="progress" aria-label="教程流程进度">${progress()}</div></header>`;
+      return `<header class="app-header ${open ? 'flow-open' : ''}"><button class="top-flow-edge" data-action="toggle-top-flow" aria-label="从顶部下滑查看流程进度" aria-expanded="${open}"></button><div class="app-header-top"><div class="brand">Food-Cook</div><div class="header-nav"><a href="../p01-eating-path/index.html">首页</a><a href="../profile/index.html">个人</a><div class="context debug-only">P-03 · ${screenLabel()}</div></div></div><div class="progress" aria-label="教程流程进度">${progress()}</div></header>`;
     }
     function render() {
       ensureFlowRelations();
@@ -3069,7 +3077,7 @@
       const measureTargetChanged = Boolean(state.measureTargetId && state.measureTargetId !== lastRenderedMeasureTargetId);
       if (state.screen !== 'COOKING_MODE') clearCookingTimerInterval();
       const content = state.screen === 'S50_INGREDIENTS' || state.screen === 'S50_CANVAS' ? renderObjectCanvas() : state.screen === 'S51_FLOW' ? renderFlowDraft() : state.screen === 'COOKING_MODE' ? renderCooking() : renderS52();
-      root.innerHTML = `<section class="app-frame">${renderHeader()}${content}</section>${state.toast ? `<div class="toast" role="status">${escapeHtml(state.toast)}</div>` : ''}`;
+      root.innerHTML = `<section class="app-frame" data-motion-screen="${state.screen}">${renderHeader()}${content}</section>${state.toast ? `<div class="toast" role="status">${escapeHtml(state.toast)}</div>` : ''}`;
       stateOutput.textContent = JSON.stringify({ ...state, toast: undefined, dragged: undefined }, null, 2);
       if (measureTargetChanged) {
         const target = root.querySelector('.capture-canvas-object.measure-target');
@@ -3090,7 +3098,7 @@
       try { localStorage.removeItem(LOCAL_DRAFT_KEY); } catch (error) { /* storage unavailable */ }
     }
     function resetDraft() {
-      if (!window.confirm('重新开始会清空本次对象、文字和步骤草稿，确定继续吗？')) return;
+      if (!window.confirm('重新开始会清空本次材料、文字和步骤草稿，确定继续吗？')) return;
       clearLocalDraft();
       state = initialState();
       state.lastAction = 'draft_reset';
@@ -3110,7 +3118,7 @@
       const target = document.getElementById(targetId);
       if (!target) return;
       const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!Recognition) { showToast('当前浏览器不支持语音输入，可直接输入文字'); return; }
+      if (!Recognition) { showToast('当前设备暂不支持语音输入，可直接输入文字。'); return; }
       const recognition = new Recognition();
       recognition.lang = 'zh-CN';
       recognition.interimResults = false;
@@ -3227,7 +3235,7 @@
       if (action === 'go-flow') { goFlowFromCanvas(); return; }
       if (action === 'go-object-canvas') { state.screen = 'S50_CANVAS'; state.flowReviewMode = false; state.flowSavePromptOpen = false; state.drawers = { left: false, seasoning: false, equipment: false }; state.measureTargetId = null; state.lastAction = 'returned_to_object_canvas'; render(); return; }
       if (action === 'select-flow-step') { selectFlowStep(button.dataset.groupId); return; }
-      if (action === 'delete-flow-step') { if (window.confirm('删除这一步？已暂存内容会被移除，但对象池不会受影响。')) deleteFlowStep(button.dataset.groupId); return; }
+      if (action === 'delete-flow-step') { if (window.confirm('删除这一步？已暂存内容会被移除，但材料列表不会受影响。')) deleteFlowStep(button.dataset.groupId); return; }
       if (action === 'move-flow-step') { moveFlowStep(button.dataset.groupId, button.dataset.direction); return; }
       if (action === 'toggle-parallel-pair') { toggleParallelPair(button.dataset.groupId); return; }
       if (action === 'toggle-top-flow') { const opening = !state.topFlowOpen; state.topFlowOpen = opening; if (opening) { state.drawers = { left: false, seasoning: false, equipment: false }; state.stepEditorOpen = false; } state.lastAction = state.topFlowOpen ? 'top_flow_opened' : 'top_flow_closed'; render(); return; }
@@ -3271,6 +3279,62 @@
        if (action === 'voice-input') { handleVoiceInput(button.dataset.voiceTarget); return; }
        if (action === 'reset-draft') { resetDraft(); return; }
        if (action === 'reset') { reset(); return; }
+    });
+    window.FoodCookBackNavigation?.register(() => {
+      if (state.measureTargetId) {
+        state.measureTargetId = null;
+        state.measureMode = null;
+        state.measureValue = null;
+        state.lastAction = 'system_back_closed_measurement';
+        render();
+        return true;
+      }
+      if (Object.values(state.drawers || {}).some(Boolean)) { closeDrawers(); return true; }
+      if (state.topFlowOpen) {
+        state.topFlowOpen = false;
+        state.lastAction = 'system_back_closed_top_flow';
+        render();
+        return true;
+      }
+      if (state.stepEditorOpen) {
+        state.stepEditorOpen = false;
+        state.lastAction = 'system_back_closed_step_editor';
+        render();
+        return true;
+      }
+      if (state.flowSavePromptOpen) {
+        state.flowSavePromptOpen = false;
+        state.lastAction = 'system_back_closed_save_prompt';
+        render();
+        return true;
+      }
+      if (state.screen === 'COOKING_MODE') { leaveCookingMode(); return true; }
+      const actionByScreen = {
+        S52: 'back-canvas',
+        S51_FLOW: 'go-object-canvas',
+        S50_INGREDIENTS: 'back-workbench'
+      }[state.screen];
+      if (actionByScreen) {
+        const button = document.querySelector(`[data-action="${actionByScreen}"]`);
+        if (button) { button.click(); return true; }
+      }
+      if (state.captureStage === 'review') {
+        const button = document.querySelector('[data-action="reset-capture"]');
+        if (button) { button.click(); return true; }
+      }
+      if (state.flowReviewMode) {
+        const button = document.querySelector('[data-action="exit-review"]');
+        if (button) { button.click(); return true; }
+      }
+      if (state.screen === 'S50_CANVAS' && state.returnTo) {
+        try {
+          window.location.replace(new URL(state.returnTo, window.location.href).href);
+        } catch (error) {
+          window.location.replace(state.returnTo);
+        }
+        return true;
+      }
+      return false;
     });
     function beginTextHistory(target) {
       const key = target.id || target.dataset.groupField || target.dataset.canvasField || target.dataset.measureCustom || '';
@@ -3459,22 +3523,47 @@
     document.addEventListener('pointerup', finishEdgeGesture);
     document.addEventListener('pointercancel', event => { if (edgeGesture?.pointerId === event.pointerId) edgeGesture = null; });
     let flowSwipeGesture = null;
+    const FLOW_SWIPE_EDGE_PX = 28;
+    const FLOW_SWIPE_MIN_PX = 46;
+    function flowSwipeEdgeAtPoint(clientX, clientY) {
+      const frame = document.querySelector('.app-frame');
+      if (!frame) return null;
+      const rect = frame.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+      if (clientX - rect.left <= FLOW_SWIPE_EDGE_PX) return 'left';
+      if (rect.right - clientX <= FLOW_SWIPE_EDGE_PX) return 'right';
+      return null;
+    }
     document.addEventListener('pointerdown', event => {
-      if (state.screen !== 'S51_FLOW') return;
-      const surface = event.target.closest('[data-flow-swipe-surface]');
-      if (!surface || event.target.closest('input, textarea, select, button, label, a')) return;
-      surface.setPointerCapture?.(event.pointerId);
-      flowSwipeGesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY };
+      if (state.screen !== 'S51_FLOW' || state.flowReviewMode || event.button !== 0) return;
+      if (event.target.closest?.('input, textarea, select, button, label, a')) return;
+      const edge = flowSwipeEdgeAtPoint(event.clientX, event.clientY);
+      if (!edge) return;
+      const captureTarget = event.target instanceof Element ? event.target : null;
+      captureTarget?.setPointerCapture?.(event.pointerId);
+      flowSwipeGesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, edge, moved: false };
     });
+    document.addEventListener('pointermove', event => {
+      if (!flowSwipeGesture || event.pointerId !== flowSwipeGesture.pointerId) return;
+      const dx = event.clientX - flowSwipeGesture.startX;
+      const dy = event.clientY - flowSwipeGesture.startY;
+      if (Math.abs(dx) >= 8 && Math.abs(dx) > Math.abs(dy)) {
+        flowSwipeGesture.moved = true;
+        event.preventDefault();
+      }
+    }, { capture: true, passive: false });
     document.addEventListener('pointerup', event => {
       if (!flowSwipeGesture || event.pointerId !== flowSwipeGesture.pointerId) return;
       const gesture = flowSwipeGesture;
       flowSwipeGesture = null;
       const dx = event.clientX - gesture.startX;
       const dy = event.clientY - gesture.startY;
-      if (Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if (Math.abs(dx) < FLOW_SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      const direction = gesture.edge === 'left' && dx > 0 ? -1 : gesture.edge === 'right' && dx < 0 ? 1 : 0;
+      if (!direction) return;
       event.preventDefault();
-      navigateFlowStep(dx < 0 ? -1 : 1);
+      window.FoodCookMotion?.setDirection(direction > 0 ? 'next' : 'previous');
+      navigateFlowStep(direction);
     });
     document.addEventListener('pointercancel', event => { if (flowSwipeGesture?.pointerId === event.pointerId) flowSwipeGesture = null; });
     let pointerDragGesture = null;

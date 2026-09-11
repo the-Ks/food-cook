@@ -12,6 +12,7 @@
   const VERSION = 1;
   const PERSISTENT_KEY_PATTERNS = [
     /^food-cook:recipe-drafts$/,
+    /^food-cook:recipe-discovery-history$/,
     /^food-cook:personal-records$/,
     /^food-cook:voice-preference$/,
     /^food-cook:p03:draft:/
@@ -42,7 +43,7 @@
     return keys.sort();
   }
 
-  function collect(storage = global.localStorage) {
+  function collect(storage = global.FoodCookStorage || global.localStorage) {
     const entries = [];
     const errors = [];
     storageKeys(storage).forEach(key => {
@@ -104,7 +105,7 @@
   }
 
   function timestampOf(value) {
-    const raw = value?.updatedAt || value?.savedAt || value?.createdAt;
+    const raw = value?.updatedAt || value?.savedAt || value?.createdAt || value?.searchedAt;
     const time = raw ? Date.parse(raw) : NaN;
     return Number.isFinite(time) ? time : 0;
   }
@@ -151,12 +152,13 @@
   function mergeValue(key, existingValue, incomingValue) {
     if (key === 'food-cook:personal-records') return mergeList(existingValue, incomingValue, 'personal');
     if (key === 'food-cook:recipe-drafts') return mergeList(existingValue, incomingValue, 'recipe');
+    if (key === 'food-cook:recipe-discovery-history') return mergeList(existingValue, incomingValue, 'discovery');
     if (key.startsWith('food-cook:p03:draft:')) return mergeDraft(existingValue, incomingValue);
     if (key === 'food-cook:voice-preference') return clone(incomingValue);
     return clone(incomingValue);
   }
 
-  function importBackup(input, storage = global.localStorage) {
+  function importBackup(input, storage = global.FoodCookStorage || global.localStorage) {
     const checked = validate(input);
     if (!checked.ok) return { ...checked, imported: 0, updated: 0, skipped: 0 };
     const writtenKeys = [];
@@ -183,7 +185,7 @@
     };
   }
 
-  function download(storage = global.localStorage, filename = '') {
+  function download(storage = global.FoodCookStorage || global.localStorage, filename = '') {
     const backup = collect(storage);
     const stamp = backup.exportedAt.slice(0, 10);
     const name = filename || `food-cook-backup-${stamp}.json`;

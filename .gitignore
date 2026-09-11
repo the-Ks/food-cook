@@ -11,6 +11,15 @@ venv/
 *.sqlite3
 *.db
 
+# Node and Capacitor build output
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/capacitor-cordova-android-plugins/
+
 # Local preview and test artifacts
 *.log
 .tmp-*/

@@ -167,7 +167,7 @@ PersonalMealRecord       吃饭完成后的个人记录，与教程/版本生命
 }
 ```
 
-外部草稿必须先由用户查看来源并确认，才能进入执行；保存只能进入草稿区，不能静默升级为已验证菜品或覆盖本地版本。
+搜索结果整理完成后即可写入当前设备的本机草稿区，并保留一条“联网菜品记录”；但外部草稿必须先由用户查看来源并确认，才能进入执行。自动保存的草稿后续可作为本机推荐来源，但不能静默升级为已验证菜品或覆盖本地版本。草稿可附带 `missingIngredients`，用于提示模型整理出的未确认配料。
 
 ## 7. 个人用餐记录
 
@@ -193,6 +193,7 @@ PersonalMealRecord       吃饭完成后的个人记录，与教程/版本生命
 原型使用 [`prototypes/shared/local-backup.js`](../prototypes/shared/local-backup.js) 和独立的本地数据页提供设备迁移入口。备份只收集以下持久化 key：
 
 - `food-cook:recipe-drafts`：外部菜品草稿列表。
+- `food-cook:recipe-discovery-history`：每次联网整理的批次记录（最多 100 批）。
 - `food-cook:personal-records`：个人用餐记录（导入时合并并保留较新的同条记录）。
 - `food-cook:p03:draft:*`：按料理名称分组的教程草稿。
 - `food-cook:voice-preference`：本机语音偏好，不影响领域数据。

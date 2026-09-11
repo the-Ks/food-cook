@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Food-Cook · 个人空间</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #27231f;
+      --muted: #766f67;
+      --paper: #f4f0e9;
+      --panel: #fffdf9;
+      --line: #dcd4c8;
+      --accent: #c94f36;
+      --accent-soft: #f6ded7;
+      --green: #506f4b;
+      --green-soft: #e5eee1;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+    body { margin: 0; min-height: 100vh; color: var(--ink); background: var(--paper); -webkit-tap-highlight-color: transparent; }
+    button, a, summary, input, select { font: inherit; -webkit-tap-highlight-color: transparent; }
+    button, input, select { appearance: none; }
+    a, button, summary { cursor: pointer; }
+    a:focus-visible, button:focus-visible { outline: 3px solid rgba(201,79,54,.3); outline-offset: 2px; }
+    .app { width: min(100%, 560px); min-height: 100vh; margin: 0 auto; background: var(--panel); box-shadow: 0 18px 50px rgba(61,47,35,.12); }
+    main { display: grid; gap: 18px; padding: 34px 24px 124px; }
+    .eyebrow { color: var(--accent); font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    h1, h2, h3, p { margin-top: 0; }
+    h1 { margin-bottom: 0; font-size: clamp(32px, 8vw, 46px); line-height: 1.04; letter-spacing: -.05em; }
+    h2 { margin-bottom: 0; font-size: 19px; line-height: 1.2; letter-spacing: -.02em; }
+    h3 { margin-bottom: 4px; font-size: 16px; }
+    p { margin-bottom: 0; color: var(--muted); line-height: 1.55; }
+    .hero { position: relative; z-index: 40; display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+    .hero p { max-width: 36ch; }
+    .profile-subtitle { margin-top: 8px; color: var(--muted); font-size: 14px; }
+    .settings-panel { position: relative; z-index: 40; flex: 0 0 auto; }
+    .settings-panel > summary { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 15px; color: var(--muted); background: #fffaf5; cursor: pointer; list-style: none; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: color .2s ease, border-color .2s ease, background-color .2s ease, box-shadow .2s ease, transform .16s ease; }
+    .settings-panel > summary::-webkit-details-marker { display: none; }
+    .settings-panel > summary:hover, .settings-panel[open] > summary { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); box-shadow: 0 8px 18px rgba(201,79,54,.12); }
+    .settings-panel > summary:active { transform: translateY(1px) scale(.96); }
+    .settings-panel > summary:focus-visible { outline: 3px solid rgba(201,79,54,.28); outline-offset: 3px; }
+    .settings-icon { width: 24px; height: 24px; fill: currentColor; transition: transform .25s ease; }
+    .settings-panel[open] .settings-icon { transform: rotate(24deg); }
+    .settings-body { position: absolute; top: calc(100% + 10px); right: 0; display: grid; gap: 10px; width: min(430px, calc(100vw - 40px)); max-height: min(78vh, 720px); overflow-y: auto; padding: 13px; border: 1px solid var(--line); border-radius: 18px; background: var(--panel); box-shadow: 0 22px 48px rgba(61,47,35,.2); scrollbar-width: none; }
+    .settings-body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    .settings-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 4px 8px; }
+    .settings-intro strong { font-size: 16px; }
+    .settings-intro span { color: var(--muted); font-size: 11px; }
+    .local-card { display: grid; gap: 0; padding: 15px 16px; border: 1px solid #c7ddc2; border-radius: 16px; background: #f2f7f0; }
+    .local-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .local-profile { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .avatar { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border-radius: 50%; color: white; background: var(--green); font-size: 18px; font-weight: 800; }
+    .local-copy { min-width: 0; }
+    .local-copy strong, .local-copy span { display: block; }
+    .local-copy span { margin-top: 3px; color: var(--muted); font-size: 12px; }
+    .local-badge { flex: 0 0 auto; padding: 6px 9px; border-radius: 999px; color: #355030; background: white; font-size: 11px; font-weight: 750; }
+    .local-note { display: none; }
+    .section { display: grid; gap: 10px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .section-head a { color: var(--accent); font-size: 12px; text-decoration: none; }
+    .section-head a:hover { text-decoration: underline; }
+    .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .stat { display: grid; gap: 5px; min-width: 0; padding: 13px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fffaf5; }
+    .stat:first-child { border-color: #e6b8ad; background: var(--accent-soft); }
+    .stat strong { font-size: 25px; line-height: 1; }
+    .stat span { color: var(--muted); font-size: 11px; }
+    .record-list, .draft-list { display: grid; gap: 8px; }
+    .draft-list { max-height: 292px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; -ms-overflow-style: none; touch-action: pan-y; }
+    .draft-list::-webkit-scrollbar { display: none; width: 0; height: 0; }
+    .record-card, .draft-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 13px 14px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+    .record-copy, .draft-copy { min-width: 0; }
+    .record-title, .draft-title { display: block; overflow: hidden; font-weight: 760; text-overflow: ellipsis; white-space: nowrap; }
+    .record-meta, .draft-meta { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .record-photo { width: 50px; height: 50px; flex: 0 0 50px; object-fit: cover; border: 1px solid var(--line); border-radius: 9px; background: #fffaf5; }
+    .draft-card { align-items: flex-start; }
+    .draft-type { flex: 0 0 auto; padding: 5px 7px; border-radius: 999px; color: #355030; background: var(--green-soft); font-size: 11px; }
+    .draft-type.recipe { color: #84551f; background: #f5e5c9; }
+    .empty { padding: 18px 14px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .empty a { display: inline-block; margin-top: 10px; color: var(--accent); font-weight: 750; text-decoration: none; }
+    .empty a:hover { text-decoration: underline; }
+    .utility-card { display: grid; gap: 10px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: #fffaf5; }
+    .utility-card > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; list-style: none; user-select: none; }
+    .utility-card > summary::-webkit-details-marker { display: none; }
+    .utility-card > summary::after { flex: 0 0 auto; color: var(--muted); content: '+'; font-size: 22px; font-weight: 400; line-height: 1; transition: color .2s ease, transform .2s ease; }
+    .utility-card > summary:hover::after, .utility-card[open] > summary::after { color: var(--accent); }
+    .utility-card[open] > summary::after { transform: rotate(45deg); }
+    .utility-card > summary:focus-visible { outline: 3px solid rgba(201,79,54,.28); outline-offset: 3px; border-radius: 7px; }
+    .utility-title { font-size: 19px; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+    .utility-body { display: grid; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+    .settings-body .utility-card { padding: 13px; border-radius: 14px; }
+    .settings-body .utility-title { font-size: 16px; }
+    .settings-body .utility-card > summary::after { font-size: 19px; }
+    .settings-body .ai-config-card { background: #f2f7f0; }
+    .settings-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 52px; padding: 11px 13px; border: 1px solid var(--line); border-radius: 13px; background: #fffaf5; }
+    .settings-row-copy { display: grid; gap: 4px; min-width: 0; }
+    .settings-row-copy strong { font-size: 14px; }
+    .settings-row-copy span { color: var(--muted); font-size: 11px; line-height: 1.4; }
+    .settings-value { color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .settings-row select { min-width: 112px; min-height: 34px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: white; font-size: 12px; }
+    .settings-row select:focus { border-color: var(--accent); outline: 3px solid rgba(201,79,54,.12); }
+    .settings-row[data-disabled="true"] { opacity: .72; }
+    .sound-settings { display: grid; gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: 13px; background: #fffaf5; }
+    .sound-settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .sound-settings-head strong { font-size: 14px; }
+    .sound-settings label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+    .sound-settings select { min-height: 36px; padding: 0 9px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: white; font-size: 12px; }
+    .sound-rate { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px; color: var(--muted); font-size: 12px; }
+    .sound-rate input { min-width: 0; accent-color: var(--accent); }
+    .sound-rate output { min-width: 38px; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+    .sound-actions { display: flex; align-items: center; gap: 8px; }
+    .sound-actions button { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: white; font-size: 12px; font-weight: 700; }
+    .sound-actions button.primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .sound-actions button:hover { border-color: var(--accent); }
+    .sound-status { min-height: 1.4em; color: var(--muted); font-size: 11px; }
+    .help-list { display: grid; gap: 8px; margin: 0; padding-left: 19px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .help-list strong { color: var(--ink); }
+    .utility-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .utility-actions a { min-height: 40px; display: inline-flex; align-items: center; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; font-size: 13px; font-weight: 700; text-decoration: none; }
+    .utility-actions a.primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .utility-actions a:hover { border-color: var(--accent); }
+    .utility-actions a.primary:hover { color: white; }
+    .utility-actions button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0 13px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; font-size: 13px; font-weight: 700; }
+    .utility-actions button.primary { border-color: var(--accent); color: white; background: var(--accent); }
+    .utility-actions button:hover { border-color: var(--accent); }
+    .utility-actions button.primary:hover { color: white; }
+    .utility-actions button:disabled { cursor: wait; opacity: .58; }
+    .ai-config-card { border-color: #c7ddc2; background: #f2f7f0; }
+    .ai-config-card .utility-body { border-top-color: rgba(80,111,75,.22); }
+    .ai-config-badge { flex: 0 0 auto; padding: 5px 8px; border-radius: 999px; color: var(--muted); background: white; font-size: 11px; font-weight: 750; }
+    .ai-config-badge.ready { color: #355030; background: var(--green-soft); }
+    .ai-config-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .ai-config-field { display: grid; gap: 6px; min-width: 0; color: var(--ink); font-size: 12px; font-weight: 750; }
+    .ai-config-field input { width: 100%; min-height: 42px; padding: 0 11px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); background: white; font-size: 13px; outline: none; }
+    .ai-config-field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(201,79,54,.12); }
+    .ai-config-help { font-size: 12px; }
+    .ai-config-advanced { display: grid; gap: 6px; }
+    .ai-config-advanced > summary { width: fit-content; color: var(--muted); cursor: pointer; font-size: 11px; list-style: none; }
+    .ai-config-advanced > summary::-webkit-details-marker { display: none; }
+    .ai-config-advanced > summary::before { margin-right: 5px; color: var(--accent); content: '+'; font-size: 14px; }
+    .ai-config-advanced[open] > summary::before { content: '−'; }
+    .ai-config-advanced p { font-size: 11px; line-height: 1.45; }
+    .ai-config-advanced code { font-size: 10px; }
+    .ai-config-status { min-height: 1.55em; color: var(--muted); font-size: 12px; }
+    .ai-config-status[data-kind="success"] { color: #355030; }
+    .ai-config-status[data-kind="error"] { color: #a83c2a; }
+    .ai-config-status[data-kind="muted"] { color: var(--muted); }
+    .inline-link { color: var(--accent); font-weight: 750; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .inline-link:hover { color: var(--ink); }
+    .footnote { font-size: 11px; }
+    .bottom-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 560px); margin: 0 auto; padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(220,212,200,.92); background: rgba(255,253,249,.96); box-shadow: 0 -10px 28px rgba(61,47,35,.1); backdrop-filter: blur(14px); }
+    .bottom-nav-link { position: relative; display: grid; justify-items: center; gap: 4px; min-height: 54px; padding: 7px 10px 6px; border-radius: 13px; color: var(--muted); font-size: 12px; font-weight: 700; text-decoration: none; transition: color .2s ease, background-color .2s ease, transform .16s ease; }
+    .bottom-nav-link::after { position: absolute; right: 26%; bottom: 3px; left: 26%; height: 3px; border-radius: 999px; background: transparent; content: ''; transition: background-color .2s ease, transform .2s ease; }
+    .bottom-nav-link:hover { color: var(--accent); background: rgba(246,222,215,.6); }
+    .bottom-nav-link:active { transform: translateY(2px) scale(.97); }
+    .bottom-nav-link:focus-visible { outline: 3px solid rgba(201,79,54,.28); outline-offset: 1px; }
+    .bottom-nav-link.active { color: var(--accent); background: var(--accent-soft); }
+    .bottom-nav-link.active::after { background: var(--accent); transform: scaleX(1); }
+    .bottom-nav-icon { display: grid; place-items: center; width: 23px; height: 23px; }
+    .bottom-nav-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .bottom-nav-link.active .bottom-nav-icon svg { stroke-width: 2.2; }
+    .settings-panel > summary:active,
+    .utility-card > summary:active,
+    .sound-actions button:active,
+    .utility-actions a:active,
+    .utility-actions button:active { transform: translateY(1px) scale(.98); }
+    @media (max-width: 520px) {
+      .app { box-shadow: none; }
+      main { padding: 30px 20px 124px; }
+      .local-head { align-items: center; flex-direction: row; }
+      .local-badge { font-size: 10px; }
+      .settings-body { position: fixed; top: 88px; right: 20px; left: 20px; width: auto; max-height: calc(100vh - 170px); }
+    }
+  </style>
+  <link rel="stylesheet" href="../shared/interaction-feedback.css">
+</head>
+<body>
+  <div class="app" id="prototype">
+    <main>
+      <section class="hero">
+        <div>
+          <span class="eyebrow">个人空间</span>
+          <h1>个人</h1>
+          <p class="profile-subtitle">你的记录、菜品和教程</p>
+        </div>
+        <details class="settings-panel" id="settings-panel">
+          <summary title="打开设置" aria-label="打开设置">
+            <svg class="settings-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M19.43 12.98c.04-.32.07-.65.07-.98s-.02-.66-.07-.98l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.6-.22l-2.49 1a7.7 7.7 0 0 0-1.69-.98l-.38-2.65A.5.5 0 0 0 14 2h-4a.5.5 0 0 0-.49.42L9.13 5.07c-.61.25-1.18.58-1.69.98l-2.49-1a.5.5 0 0 0-.6.22l-2 3.46a.5.5 0 0 0 .12.64l2.11 1.65c-.04.32-.08.65-.08.98s.03.66.08.98l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46a.5.5 0 0 0 .6.22l2.49-1c.52.4 1.08.73 1.69.98l.38 2.65A.5.5 0 0 0 10 22h4a.5.5 0 0 0 .49-.42l.38-2.65a7.7 7.7 0 0 0 1.69-.98l2.49 1a.5.5 0 0 0 .6-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65ZM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5Z"></path></svg>
+          </summary>
+          <div class="settings-body">
+            <div class="settings-intro"><strong>设置</strong><span>偏好与本机数据</span></div>
+
+            <details class="utility-card ai-config-card" id="ai-config-card">
+              <summary><span class="utility-title">AI 配置</span><span class="ai-config-badge" id="ai-config-badge">未配置</span></summary>
+              <div class="utility-body">
+                <p class="ai-config-help">AI 是可选能力。想直连 DeepSeek，就填写官方地址和自己的访问密钥；不配置也能手动输入和保存记录。密钥只保存在本机，请勿发给客服或写入反馈。</p>
+                <div class="ai-config-grid">
+                  <label class="ai-config-field" for="ai-service-origin"><span>AI 服务地址</span><input id="ai-service-origin" type="url" inputmode="url" autocomplete="url" placeholder="没有 AI 服务可留空"></label>
+                  <label class="ai-config-field" for="ai-api-key"><span>访问密钥</span><input id="ai-api-key" type="password" autocomplete="off" placeholder="粘贴访问密钥"></label>
+                </div>
+                <details class="ai-config-advanced">
+                  <summary>连接说明</summary>
+                  <p>填写 <code>https://api.deepseek.com</code> 会启用 DeepSeek 直连：图片识别使用 <code>/chat/completions</code>，菜谱整理使用 <code>/responses</code>，请求从本机直接发出，不经过 Food-Cook 服务器。安卓安装包已启用原生网络通道；网页预览仍可能受浏览器跨域策略影响。</p>
+                  <p>其他地址按兼容服务处理，需要提供 <code>/health</code>、<code>/api/vision</code>、<code>/api/recipe-discovery</code>；没有 AI 服务可以留空。</p>
+                </details>
+                <div class="utility-actions ai-config-actions">
+                  <button class="primary" type="button" id="ai-save-button">保存配置</button>
+                  <button type="button" id="ai-test-button">测试连接</button>
+                  <button type="button" id="ai-clear-button">清除配置</button>
+                </div>
+                <p class="ai-config-status" id="ai-config-status" role="status" aria-live="polite"></p>
+              </div>
+            </details>
+
+            <details class="utility-card">
+              <summary><span class="utility-title">操作说明</span></summary>
+              <div class="utility-body">
+                <ol class="help-list">
+                  <li><strong>开始做饭：</strong>在首页拍照或输入食材，确认后选择方向，点击菜品卡即可进入步骤。</li>
+                  <li><strong>创建或改进：</strong>从首页进入创新，在教程工作台逐步确认材料和步骤；每一步都可以修改或跳过。</li>
+                  <li><strong>保存记录：</strong>完成料理后主动保存，菜品草稿、教程草稿和用餐记录默认只在本机。</li>
+                  <li><strong>换机前：</strong>先在“数据和帮助”里导出本地数据；访问密钥不会随备份导出。</li>
+                </ol>
+              </div>
+            </details>
+
+            <div class="settings-row" data-disabled="true">
+              <div class="settings-row-copy"><strong>语言</strong><span>当前版本提供简体中文，更多语言后续开放</span></div>
+              <span class="settings-value">简体中文</span>
+            </div>
+
+            <section class="sound-settings" aria-labelledby="sound-settings-title">
+              <div class="sound-settings-head"><strong id="sound-settings-title">声音</strong><span class="settings-value">烹饪提示共用</span></div>
+              <label for="profile-voice-name">音色<select id="profile-voice-name"><option value="">系统默认</option></select></label>
+              <div class="sound-rate"><span>语速</span><input id="profile-voice-rate" type="range" min="0.75" max="1.1" step="0.05" value="0.92"><output id="profile-voice-rate-output" for="profile-voice-rate">0.92×</output></div>
+              <div class="sound-actions"><button class="primary" type="button" id="profile-voice-preview">试听</button><button type="button" id="profile-voice-stop">停止</button></div>
+              <p class="sound-status" id="profile-voice-status" role="status" aria-live="polite"></p>
+            </section>
+
+            <div class="settings-row" data-disabled="true">
+              <div class="settings-row-copy"><strong>主题</strong><span>当前使用暖色浅色主题，主题切换后续开放</span></div>
+              <span class="settings-value">浅色</span>
+            </div>
+
+            <details class="utility-card">
+              <summary><span class="utility-title">数据和帮助</span></summary>
+              <div class="utility-body">
+                <p>本地数据不会自动上传。换机、重装或清理浏览器前，请先导出备份。</p>
+                <div class="utility-actions"><a class="primary" href="../shared/data-management/index.html">导出 / 导入本地数据</a><a href="../p01-eating-path/index.html">去做饭</a></div>
+              </div>
+            </details>
+            <details class="utility-card">
+              <summary><span class="utility-title">问题 / Bug 反馈</span></summary>
+              <div class="utility-body">
+                <p>遇到问题或有改进建议，可直接联系 <a class="inline-link" href="mailto:15725213409@139.com?subject=Food-Cook%20问题反馈">15725213409@139.com</a>。</p>
+              </div>
+            </details>
+          </div>
+        </details>
+      </section>
+
+      <section class="local-card" aria-label="本机空间状态">
+        <div class="local-head">
+          <div class="local-profile"><span class="avatar" aria-hidden="true">你</span><div class="local-copy"><strong>本机用户</strong><span>当前设备的个人空间</span></div></div>
+          <span class="local-badge">本地使用 · 无需登录</span>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="overview-title">
+        <div class="section-head"><h2 id="overview-title">我的概览</h2></div>
+        <div class="stats" id="stats" aria-live="polite"></div>
+      </section>
+
+      <section class="section" aria-labelledby="records-title">
+        <div class="section-head"><h2 id="records-title">最近用餐记录</h2></div>
+        <div class="record-list" id="records" aria-live="polite"></div>
+      </section>
+
+      <section class="section" aria-labelledby="drafts-title">
+        <div class="section-head"><h2 id="drafts-title">我的菜品与教程</h2></div>
+        <div class="draft-list" id="drafts" aria-live="polite"></div>
+      </section>
+
+    </main>
+  </div>
+  <nav class="bottom-nav" aria-label="主导航">
+    <a class="bottom-nav-link" href="../p01-eating-path/index.html">
+      <span class="bottom-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3.5 10.8 8.5-7 8.5 7"></path><path d="M5.5 9.8v9.7h13V9.8"></path><path d="M9.5 19.5v-5.8h5v5.8"></path></svg></span>
+      <span>首页</span>
+    </a>
+    <a class="bottom-nav-link" href="../records/index.html">
+      <span class="bottom-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 19.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5Z"></path><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"></path></svg></span>
+      <span>记录</span>
+    </a>
+    <a class="bottom-nav-link active" href="./index.html" aria-current="page">
+      <span class="bottom-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M5.5 20c.5-3.4 2.7-5.2 6.5-5.2s6 1.8 6.5 5.2"></path></svg></span>
+      <span>个人</span>
+    </a>
+  </nav>
+  <script src="../shared/data-contract.js"></script>
+  <script src="../shared/local-store.js"></script>
+  <script src="../shared/ai-config.js"></script>
+  <script src="../shared/back-navigation.js"></script>
+  <script src="../shared/interaction-feedback.js"></script>
+  <script>
+    const PERSONAL_RECORDS_KEY = 'food-cook:personal-records';
+    const RECIPE_DRAFTS_KEY = 'food-cook:recipe-drafts';
+    const TUTORIAL_DRAFT_PREFIX = 'food-cook:p03:draft:';
+    const contract = window.FoodCookDataContract;
+    const aiConfig = window.FoodCookAIConfig;
+    const aiElements = {
+      origin: document.getElementById('ai-service-origin'),
+      key: document.getElementById('ai-api-key'),
+      badge: document.getElementById('ai-config-badge'),
+      status: document.getElementById('ai-config-status'),
+      save: document.getElementById('ai-save-button'),
+      test: document.getElementById('ai-test-button'),
+      clear: document.getElementById('ai-clear-button')
+    };
+    const soundElements = {
+      name: document.getElementById('profile-voice-name'),
+      rate: document.getElementById('profile-voice-rate'),
+      rateOutput: document.getElementById('profile-voice-rate-output'),
+      preview: document.getElementById('profile-voice-preview'),
+      stop: document.getElementById('profile-voice-stop'),
+      status: document.getElementById('profile-voice-status')
+    };
+    const settingsPanel = document.getElementById('settings-panel');
+    const settingsSummary = settingsPanel?.querySelector('summary');
+    const VOICE_PREFERENCE_KEY = 'food-cook:voice-preference';
+    let profileVoices = [];
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>'"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char]);
+    }
+    function readStorage(key, fallback = null) {
+      try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; } catch (error) { return fallback; }
+    }
+    function storageKeys() {
+      try { return Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index)).filter(Boolean); } catch (error) { return []; }
+    }
+    function mealLabel(record) {
+      return ({ breakfast: '早饭', lunch: '午饭', dinner: '晚饭' })[record.mealSlot] || record.meal || '用餐';
+    }
+    function dateValue(value) {
+      const parsed = new Date(value || 0);
+      return Number.isNaN(parsed.getTime()) ? 0 : parsed.getTime();
+    }
+    function readRecords() {
+      const raw = readStorage(PERSONAL_RECORDS_KEY, []);
+      return (contract?.normalizePersonalRecordsStorage(raw)?.records || []).sort((a, b) => dateValue(b.updatedAt || b.createdAt || b.date) - dateValue(a.updatedAt || a.createdAt || a.date));
+    }
+    function readRecipeDrafts() {
+      const raw = readStorage(RECIPE_DRAFTS_KEY, []);
+      const list = Array.isArray(raw) ? raw : raw?.records;
+      return Array.isArray(list) ? list.filter(item => item?.id && item?.name) : [];
+    }
+    function readTutorialDrafts() {
+      return storageKeys().filter(key => key.startsWith(TUTORIAL_DRAFT_PREFIX)).map(key => {
+        const payload = readStorage(key, null);
+        const state = payload?.state;
+        if (!state || !(state.tutorialObject || state.tutorialTitle || state.groups?.length || state.savedSteps?.length)) return null;
+        let dish = state.tutorialObject || '';
+        try { dish = decodeURIComponent(key.slice(TUTORIAL_DRAFT_PREFIX.length)) || dish; } catch (error) { /* use state title */ }
+        return { key, dish, title: state.tutorialTitle || `${dish || '未命名料理'} · 教程草稿`, savedAt: payload?.savedAt || 0, saved: Boolean(state.flowSaved || state.savedSteps?.length) };
+      }).filter(Boolean).sort((a, b) => Number(b.savedAt) - Number(a.savedAt));
+    }
+    function setAIStatus(message = '', kind = 'muted') {
+      if (!aiElements.status) return;
+      aiElements.status.textContent = message;
+      aiElements.status.dataset.kind = kind;
+    }
+    function renderAIConfig() {
+      if (!aiConfig || !aiElements.origin) return;
+      const config = aiConfig.read();
+      aiElements.origin.value = config.serviceOrigin;
+      aiElements.key.value = config.apiKey;
+      const configured = aiConfig.hasSavedConfig(config);
+      aiElements.badge.textContent = configured ? (aiConfig.provider(config) === 'deepseek' ? 'DeepSeek 直连' : '已配置') : '未配置';
+      aiElements.badge.classList.toggle('ready', configured);
+    }
+    function healthEndpoint(config) {
+      if (config.serviceOrigin) {
+        if (aiConfig.provider(config) === 'deepseek') return aiConfig.endpoint(config, 'health');
+        const path = `${config.serviceOrigin.replace(/\/+$/, '')}/health`;
+        return new URL(path, window.location.href).toString();
+      }
+      return window.location.protocol === 'http:' ? '/health' : '';
+    }
+    function readConfigForm() {
+      const rawOrigin = String(aiElements.origin?.value || '').trim();
+      const config = aiConfig.normalize({ serviceOrigin: rawOrigin, apiKey: aiElements.key?.value || '' });
+      return { rawOrigin, config };
+    }
+    async function testAIConfig() {
+      if (!aiConfig || !aiElements.test) return;
+      const { rawOrigin, config } = readConfigForm();
+      if (rawOrigin && !config.serviceOrigin) {
+        setAIStatus('AI 服务地址格式不正确，请填写 http:// 或 https:// 地址。', 'error');
+        return;
+      }
+      const endpoint = healthEndpoint(config);
+      if (!endpoint) {
+        setAIStatus('请填写真实手机可以访问的 HTTPS 地址。', 'error');
+        return;
+      }
+      if (aiConfig.provider(config) === 'deepseek' && !config.apiKey) {
+        setAIStatus('直连 DeepSeek 还需要填写访问密钥。', 'error');
+        return;
+      }
+      aiElements.test.disabled = true;
+      setAIStatus('正在测试连接…', 'muted');
+      try {
+        const response = await fetch(endpoint, {
+          headers: { ...aiConfig.headers(config), Accept: 'application/json' },
+          cache: 'no-store'
+        });
+        const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+        let payload = null;
+        if (contentType.includes('application/json')) {
+          try { payload = await response.json(); } catch (error) { payload = null; }
+        }
+        if (!response.ok || (aiConfig.provider(config) === 'deepseek' ? !Array.isArray(payload?.data) : payload?.ok === false)) throw new Error('health_failed');
+        const providerLabel = aiConfig.provider(config) === 'deepseek' ? 'DeepSeek 直连' : (config.serviceOrigin ? '这个地址' : '当前开发代理');
+        setAIStatus(`连接成功。保存后，图片识别和菜谱发现会使用${providerLabel}${config.apiKey ? '和本机访问密钥' : ''}。`, 'success');
+      } catch (error) {
+        setAIStatus(`连接失败：${aiConfig.provider(config) === 'deepseek' ? '请检查访问密钥和网络。' : '请检查地址和网络，或确认 AI 服务已启动。'}`, 'error');
+      } finally {
+        aiElements.test.disabled = false;
+      }
+    }
+    function saveAIConfig() {
+      if (!aiConfig || !aiElements.save) return;
+      const { rawOrigin, config } = readConfigForm();
+      if (rawOrigin && !config.serviceOrigin) {
+        setAIStatus('AI 服务地址格式不正确，请填写 http:// 或 https:// 地址。', 'error');
+        return;
+      }
+      const saved = aiConfig.save(config);
+      renderAIConfig();
+      if (saved.serviceOrigin && saved.apiKey) setAIStatus(aiConfig.provider(saved) === 'deepseek' ? '已保存 DeepSeek 直连地址和访问密钥。密钥只保存在本机。' : '已保存 AI 服务地址和访问密钥。', 'success');
+      else if (saved.serviceOrigin) setAIStatus('已保存 AI 服务地址；未填写访问密钥，服务端需要自行提供凭据。', 'success');
+      else if (saved.apiKey) setAIStatus('已保存访问密钥；还需要 AI 服务地址才能在真实手机上连接。', 'muted');
+      else setAIStatus('已清除 AI 配置，仍可手动使用。', 'muted');
+    }
+    function clearAIConfig() {
+      if (!aiConfig) return;
+      aiConfig.clear();
+      renderAIConfig();
+      setAIStatus('已清除 AI 配置，仍可手动使用。', 'muted');
+    }
+    function readVoicePreference() {
+      try {
+        const preference = JSON.parse(localStorage.getItem(VOICE_PREFERENCE_KEY) || '{}');
+        return { name: String(preference.name || ''), rate: Math.min(1.1, Math.max(.75, Number(preference.rate) || .92)) };
+      } catch (error) {
+        return { name: '', rate: .92 };
+      }
+    }
+    function saveVoicePreference(preference) {
+      try { localStorage.setItem(VOICE_PREFERENCE_KEY, JSON.stringify(preference)); } catch (error) { /* storage unavailable */ }
+    }
+    function setSoundStatus(message = '') {
+      if (soundElements.status) soundElements.status.textContent = message;
+    }
+    function syncSettingsState() {
+      const open = Boolean(settingsPanel?.open);
+      settingsSummary?.setAttribute('aria-expanded', String(open));
+      settingsSummary?.setAttribute('aria-label', open ? '关闭设置' : '打开设置');
+      settingsSummary?.setAttribute('title', open ? '关闭设置' : '打开设置');
+    }
+    function voiceLabel(voice) {
+      return `${voice.name || '系统音色'}${voice.lang ? ` · ${voice.lang}` : ''}`;
+    }
+    function renderVoiceOptions(preference = readVoicePreference()) {
+      if (!soundElements.name) return;
+      const options = ['<option value="">系统默认</option>']
+        .concat(profileVoices.map(voice => `<option value="${escapeHtml(voice.name)}">${escapeHtml(voiceLabel(voice))}</option>`));
+      soundElements.name.innerHTML = options.join('');
+      soundElements.name.value = profileVoices.some(voice => voice.name === preference.name) ? preference.name : '';
+      if (soundElements.rate) soundElements.rate.value = String(preference.rate);
+      if (soundElements.rateOutput) soundElements.rateOutput.textContent = `${preference.rate.toFixed(2)}×`;
+    }
+    function refreshProfileVoices() {
+      if (!window.speechSynthesis) {
+        setSoundStatus('当前设备不支持语音提示，可继续使用文字步骤。');
+        if (soundElements.preview) soundElements.preview.disabled = true;
+        if (soundElements.stop) soundElements.stop.disabled = true;
+        return;
+      }
+      profileVoices = window.speechSynthesis.getVoices().slice().sort((left, right) => {
+        const leftZh = /^zh(?:-|$)/i.test(left.lang || '') ? 0 : 1;
+        const rightZh = /^zh(?:-|$)/i.test(right.lang || '') ? 0 : 1;
+        return leftZh - rightZh || String(left.name).localeCompare(String(right.name));
+      });
+      renderVoiceOptions();
+      if (profileVoices.length) setSoundStatus(`已找到 ${profileVoices.length} 个系统音色。`);
+    }
+    function handleVoicePreferenceChange() {
+      const rate = Math.min(1.1, Math.max(.75, Number(soundElements.rate?.value) || .92));
+      const preference = { name: String(soundElements.name?.value || ''), rate };
+      saveVoicePreference(preference);
+      if (soundElements.rateOutput) soundElements.rateOutput.textContent = `${rate.toFixed(2)}×`;
+      setSoundStatus('声音偏好已保存，会用于烹饪提示。');
+    }
+    function previewProfileVoice() {
+      if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+        setSoundStatus('当前设备不支持语音提示，可继续使用文字步骤。');
+        return;
+      }
+      const preference = readVoicePreference();
+      const selected = profileVoices.find(voice => voice.name === preference.name) || profileVoices.find(voice => /^zh-CN/i.test(voice.lang || '')) || profileVoices.find(voice => /^zh/i.test(voice.lang || '')) || profileVoices[0];
+      const utterance = new SpeechSynthesisUtterance('这是语音提示试听。');
+      if (selected) { utterance.voice = selected; utterance.lang = selected.lang || 'zh-CN'; }
+      else utterance.lang = 'zh-CN';
+      utterance.rate = preference.rate;
+      utterance.onend = () => setSoundStatus('试听完成。');
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utterance);
+      setSoundStatus('正在试听…');
+    }
+    function stopProfileVoice() {
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      setSoundStatus('已停止语音提示。');
+    }
+    function emptyMarkup(message, linkText = '去做饭') {
+      return `<div class="empty">${escapeHtml(message)}<br><a href="../p01-eating-path/index.html">${escapeHtml(linkText)} →</a></div>`;
+    }
+    function renderStats(records, recipes, tutorials) {
+      document.getElementById('stats').innerHTML = `<div class="stat"><strong>${records.length}</strong><span>用餐记录</span></div><div class="stat"><strong>${recipes.length}</strong><span>菜品草稿</span></div><div class="stat"><strong>${tutorials.length}</strong><span>教程草稿</span></div>`;
+    }
+    function renderRecords(records) {
+      const target = document.getElementById('records');
+      if (!records.length) { target.innerHTML = emptyMarkup('还没有保存过用餐记录。完成一道菜后，可以选择保存到这里。'); return; }
+      target.innerHTML = records.slice(0, 8).map(record => {
+        const photo = record.photo ? `<img class="record-photo" src="${escapeHtml(record.photo)}" alt="${escapeHtml(record.dish)}成品照片">` : '';
+        return `<article class="record-card"><div class="record-copy"><strong class="record-title" title="${escapeHtml(record.dish)}">${escapeHtml(record.dish)}</strong><span class="record-meta">${escapeHtml(record.date)} · ${escapeHtml(mealLabel(record))}</span></div>${photo}</article>`;
+      }).join('');
+    }
+    function renderDrafts(recipes, tutorials) {
+      const target = document.getElementById('drafts');
+      const recipeCards = recipes.slice(0, 4).map(recipe => `<article class="draft-card"><div class="draft-copy"><strong class="draft-title" title="${escapeHtml(recipe.name)}">${escapeHtml(recipe.name)}</strong><span class="draft-meta">${escapeHtml(recipe.time || '待补充做法')}</span></div><span class="draft-type recipe">菜品</span></article>`);
+      const tutorialCards = tutorials.slice(0, 4).map(draft => `<a class="draft-card" href="../p03-tutorial-workbench/index.html?entry=profile&dish=${encodeURIComponent(draft.dish || '')}" style="text-decoration:none;color:inherit"><div class="draft-copy"><strong class="draft-title" title="${escapeHtml(draft.title)}">${escapeHtml(draft.title)}</strong><span class="draft-meta">${draft.saved ? '可继续查看或编辑' : '继续填写步骤'}</span></div><span class="draft-type">教程</span></a>`);
+      target.innerHTML = recipeCards.concat(tutorialCards).join('') || emptyMarkup('还没有菜品或教程草稿。');
+    }
+    function render() {
+      const records = readRecords();
+      const recipes = readRecipeDrafts();
+      const tutorials = readTutorialDrafts();
+      renderStats(records, recipes, tutorials);
+      renderRecords(records);
+      renderDrafts(recipes, tutorials);
+    }
+    aiElements.save?.addEventListener('click', saveAIConfig);
+    aiElements.test?.addEventListener('click', testAIConfig);
+    aiElements.clear?.addEventListener('click', clearAIConfig);
+    soundElements.name?.addEventListener('change', handleVoicePreferenceChange);
+    soundElements.rate?.addEventListener('input', handleVoicePreferenceChange);
+    soundElements.preview?.addEventListener('click', previewProfileVoice);
+    soundElements.stop?.addEventListener('click', stopProfileVoice);
+    settingsPanel?.addEventListener('toggle', syncSettingsState);
+    document.addEventListener('click', event => {
+      if (settingsPanel?.open && !settingsPanel.contains(event.target)) settingsPanel.open = false;
+    });
+    window.FoodCookBackNavigation?.register(() => {
+      const openDetails = [...document.querySelectorAll('details[open]')]
+        .some(item => !item.classList.contains('state-inspector'));
+      if (openDetails) return false;
+      window.location.replace('../p01-eating-path/index.html');
+      return true;
+    });
+    if (window.speechSynthesis) window.speechSynthesis.addEventListener?.('voiceschanged', refreshProfileVoices);
+    window.addEventListener('storage', () => { renderAIConfig(); render(); });
+    renderAIConfig();
+    renderVoiceOptions();
+    refreshProfileVoices();
+    syncSettingsState();
+    render();
+  </script>
+</body>
+</html>

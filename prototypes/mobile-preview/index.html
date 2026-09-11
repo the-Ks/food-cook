@@ -51,6 +51,7 @@
     @media (max-width: 920px) { .shell { grid-template-columns: 1fr; padding: 20px; } .controls { max-width: none; } .simulator { order: -1; } .device-stage { max-height: none; } }
     @media (max-width: 520px) { .shell { padding: 0; gap: 0; } .controls { padding: 18px; } .simulator-head, .simulator-note { width: calc(100% - 28px); } .device-stage { padding: 8px 8px 32px; } }
   </style>
+  <link rel="stylesheet" href="../shared/interaction-feedback.css">
 </head>
 <body>
   <main class="shell">
@@ -75,13 +76,15 @@
           <button class="route" data-route="../p02-version-non-destructive/index.html"><strong>P-02 创新版本</strong><small>创新、改进、版本关系</small></button>
           <button class="route" data-route="../shared/cooking-mode/index.html?intent=tutorial"><strong>共享烹饪模式</strong><small>单步执行、计时、语音</small></button>
           <button class="route" data-route="../shared/data-management/index.html"><strong>本地数据管理</strong><small>导出、导入和迁移本地数据</small></button>
+          <button class="route" data-route="../records/index.html"><strong>记录</strong><small>本机用餐记录</small></button>
+          <button class="route" data-route="../profile/index.html"><strong>个人空间</strong><small>本机记录、菜品和教程草稿</small></button>
         </div>
         <div class="url-row"><input id="url-input" type="text" aria-label="原型地址" value="../p03-tutorial-workbench/index.html?entry=home&dish=%E7%95%AA%E8%8C%84%E7%82%92%E8%9B%8B"><button class="toolbar primary" data-action="load-url">加载</button></div>
       </section>
       <section class="panel">
         <div class="panel-head"><h2>预览操作</h2><span class="eyebrow">desktop</span></div>
         <div class="toolbar"><button data-action="reload">重新加载</button><button data-action="open-new">新窗口打开</button></div>
-        <p>在手机画面空白处按住鼠标左键拖动：上下拖动模拟滚动，左右拖动模拟触摸滑动；滚轮也可上下滚动。请优先用 HTTP 地址打开，`file://` 只适合点按和基础查看。</p>
+        <p>在手机画面空白处按住鼠标左键拖动：上下拖动模拟滚动；步骤翻页需从手机画面左右边缘拖动（左边缘右滑上一步、右边缘左滑下一步）。滚轮也可上下滚动。请优先用 HTTP 地址打开，`file://` 只适合点按和基础查看。</p>
       </section>
     </section>
     <section class="simulator" aria-label="手机模拟器">
@@ -90,6 +93,7 @@
       <div class="simulator-note"><strong>测试边界：</strong>这里能验证尺寸、滚动、滑动和布局；系统级麦克风、摄像头权限、真实语音音色、键盘顶起和后台切换仍需真机确认。</div>
     </section>
   </main>
+  <script src="../shared/interaction-feedback.js"></script>
   <script>
     const frame = document.getElementById('preview-frame');
     const viewport = document.getElementById('phone-viewport');

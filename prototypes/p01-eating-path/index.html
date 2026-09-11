@@ -61,12 +61,30 @@
       border-radius: 28px;
       background: var(--panel);
       box-shadow: var(--shadow);
+      touch-action: pan-y;
+      overscroll-behavior-x: contain;
     }
     .app-header {
       padding: 22px 26px 16px;
       border-bottom: 1px solid var(--line);
       transition: padding .2s ease;
     }
+    .home-app-header { padding-bottom: 20px; }
+    .app-nav { display: flex; align-items: center; gap: 5px; }
+    .app-nav a, .header-profile-link { padding: 7px 9px; border-radius: 9px; color: var(--muted); font-size: 12px; text-decoration: none; }
+    .app-nav a:hover, .app-nav a.active, .header-profile-link:hover { color: var(--accent); background: var(--accent-soft); }
+    .bottom-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 20; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: min(100%, 480px); margin: 0 auto; padding: 8px 16px calc(8px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(220,212,200,.92); background: rgba(255,253,249,.96); box-shadow: 0 -10px 28px rgba(61,47,35,.1); backdrop-filter: blur(14px); }
+    .bottom-nav-link { position: relative; display: grid; justify-items: center; gap: 4px; min-height: 54px; padding: 7px 10px 6px; border-radius: 13px; color: var(--muted); font-size: 12px; font-weight: 700; text-decoration: none; transition: color .2s ease, background-color .2s ease, transform .16s ease; }
+    .bottom-nav-link::after { position: absolute; right: 26%; bottom: 3px; left: 26%; height: 3px; border-radius: 999px; background: transparent; content: ''; transition: background-color .2s ease; }
+    .bottom-nav-link:hover { color: var(--accent); background: rgba(246,222,215,.6); }
+    .bottom-nav-link:active { transform: translateY(2px) scale(.97); }
+    .bottom-nav-link:focus-visible { outline: 3px solid rgba(201,79,54,.28); outline-offset: 1px; }
+    .bottom-nav-link.active { color: var(--accent); background: var(--accent-soft); }
+    .bottom-nav-link.active::after { background: var(--accent); }
+    .bottom-nav-icon { display: grid; place-items: center; width: 23px; height: 23px; }
+    .bottom-nav-icon svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+    .bottom-nav-link.active .bottom-nav-icon svg { stroke-width: 2.2; }
+    .header-side { display: flex; align-items: center; gap: 8px; }
     .content {
       min-height: 570px;
       display: flex;
@@ -155,6 +173,117 @@
      .photo-candidate.added { border-color: var(--line); color: var(--muted); background: white; }
      .photo-scan-actions { display: flex; justify-content: flex-end; gap: 7px; flex-wrap: wrap; }
      .photo-scan-actions button { min-height: 34px; padding: 0 11px; font-size: 12px; }
+     /* S10 intake: camera first, manual entry as a quiet fallback. */
+     .ingredient-screen { display: grid; gap: 18px; }
+     .ingredient-lead { margin-bottom: 0; font-size: 16px; }
+     .ingredient-camera-stage { display: grid; gap: 9px; }
+     .ingredient-camera-stage input[type="file"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+     .camera-primary {
+       position: relative;
+       display: grid;
+       place-items: center;
+       align-content: center;
+       gap: 11px;
+       width: 100%;
+       min-height: 270px;
+       padding: 28px 22px;
+       border: 1.5px solid #d9b35d;
+       border-radius: 28px;
+       color: var(--ink);
+       background: #fffdf9;
+       box-shadow: inset 0 0 0 6px rgba(217, 179, 93, .08), 0 10px 24px rgba(116, 86, 45, .07);
+       text-align: center;
+       transition: transform .18s ease, border-color .18s ease, background .18s ease, box-shadow .18s ease;
+     }
+     .camera-primary::before, .camera-primary::after { position: absolute; width: 16px; height: 16px; border-color: #e5c883; content: ''; opacity: .75; }
+     .camera-primary::before { top: 18px; left: 18px; border-top: 1px solid; border-left: 1px solid; border-radius: 6px 0 0; }
+     .camera-primary::after { right: 18px; bottom: 18px; border-right: 1px solid; border-bottom: 1px solid; border-radius: 0 0 6px; }
+     .camera-primary:hover { border-color: var(--accent); background: #fffaf6; box-shadow: inset 0 0 0 6px rgba(201, 79, 54, .08), 0 12px 28px rgba(116, 86, 45, .1); transform: translateY(-1px); }
+     .camera-primary:active { transform: translateY(1px) scale(.995); }
+     .camera-primary:focus-visible { outline-offset: 4px; }
+     .camera-icon-wrap { display: grid; place-items: center; width: 82px; height: 82px; border: 1.5px solid var(--accent); border-radius: 50%; color: var(--accent); background: #fff7f2; }
+     .camera-icon { width: 45px; height: 45px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+     .camera-primary strong { font-size: 23px; letter-spacing: -.025em; }
+     .camera-primary small { color: var(--muted); font-size: 13px; }
+     .camera-note { margin: 0; color: var(--muted); font-size: 12px; text-align: center; }
+     .ingredient-manual { display: grid; gap: 8px; }
+     .ingredient-manual-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+     .ingredient-manual-head strong { font-size: 14px; }
+     .ingredient-manual-head span { color: var(--muted); font-size: 12px; }
+     .manual-input-line input { min-height: 46px; }
+     .manual-input-line .voice-button { flex-basis: 44px; min-height: 44px; }
+     .manual-input-line .secondary { min-height: 44px; padding: 0 14px; }
+     .ingredient-confirm-zone {
+       display: grid;
+       gap: 10px;
+       min-height: 82px;
+       padding: 14px;
+       border: 1px dashed #d9c9b6;
+       border-radius: 16px;
+       background: #fffaf3;
+       transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+     }
+     .ingredient-confirm-zone.drag-over { border-color: var(--accent); background: #fff0eb; box-shadow: 0 0 0 3px rgba(201, 79, 54, .12); }
+     .ingredient-confirm-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+     .ingredient-confirm-head strong { font-size: 14px; }
+     .ingredient-confirm-head span { color: var(--muted); font-size: 12px; text-align: right; }
+     .ingredient-chips { display: flex; align-items: center; gap: 8px; min-height: 30px; flex-wrap: wrap; }
+     .ingredient-empty-hint { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+     .ingredient-confirm-zone .chip { padding: 7px 10px; }
+     .ingredient-confirm-zone .chip button { min-width: 18px; min-height: 18px; }
+
+     /* S10 tutorial ingredient tray: a separate bottom sheet from the global flow drawer. */
+     .ingredient-guide-backdrop { position: absolute; inset: 0; z-index: 32; opacity: 0; pointer-events: none; background: rgba(39, 35, 31, .2); transition: opacity .22s ease; }
+     .ingredient-guide-backdrop.open { opacity: 1; pointer-events: auto; }
+     .ingredient-guide {
+       position: absolute;
+       right: 12px;
+       bottom: 12px;
+       left: 12px;
+       z-index: 34;
+       max-height: min(380px, 62vh);
+       overflow: hidden;
+       border: 1px solid #e4cda9;
+       border-radius: 22px;
+       background: #fffdf9;
+       box-shadow: 0 18px 42px rgba(39, 35, 31, .2);
+       transform: translateY(calc(100% - 58px));
+       transition: transform .24s ease;
+       will-change: transform;
+       touch-action: none;
+     }
+     .ingredient-guide.open { transform: translateY(0); }
+     .ingredient-guide-handle { width: 100%; min-height: 58px; display: grid; place-items: center; gap: 5px; padding: 6px 16px 8px; border: 0; border-bottom: 1px solid transparent; color: var(--muted); background: #fffdf9; text-align: center; user-select: none; touch-action: none; }
+     .ingredient-guide.open .ingredient-guide-handle { border-bottom-color: var(--line); }
+     .ingredient-guide-handle:hover { color: var(--accent); }
+     .ingredient-guide-handle .pull-handle { width: 44px; height: 5px; border-radius: 10px; background: #d8bd80; }
+     .ingredient-guide-handle strong { font-size: 13px; }
+     .ingredient-guide-body { max-height: 300px; overflow-y: auto; padding: 14px 16px 20px; scrollbar-width: none; }
+     .ingredient-guide-body::-webkit-scrollbar { display: none; }
+     .ingredient-guide:not(.open) .ingredient-guide-body { visibility: hidden; pointer-events: none; }
+     .ingredient-guide-title { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+     .ingredient-guide-title h3 { margin: 3px 0 0; font-size: 18px; }
+     .ingredient-guide-close { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; color: var(--muted); background: transparent; font-size: 20px; line-height: 1; }
+     .ingredient-guide-close:hover { color: var(--accent); background: var(--accent-soft); }
+     .ingredient-guide-copy { margin: 7px 0 13px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+     .ingredient-tutorial-tags { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+     .tutorial-ingredient-tag { min-width: 0; min-height: 58px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 7px; border: 1px solid var(--tag-color); border-radius: 14px; color: var(--tag-color); background: var(--tag-bg); font-size: 13px; font-weight: 760; cursor: grab; user-select: none; touch-action: none; transition: transform .16s ease, opacity .16s ease, box-shadow .16s ease; }
+     .tutorial-ingredient-tag:active { cursor: grabbing; }
+     .tutorial-ingredient-tag:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgba(116, 86, 45, .1); }
+     .tutorial-ingredient-tag.added { cursor: default; opacity: .52; }
+     .tutorial-ingredient-tag.added:hover { transform: none; box-shadow: none; }
+     .tutorial-ingredient-emoji { font-size: 23px; line-height: 1; }
+     .tutorial-ingredient-tag.red { --tag-color: #c94f36; --tag-bg: #fff0eb; }
+     .tutorial-ingredient-tag.orange { --tag-color: #bf7a18; --tag-bg: #fff7df; }
+     .tutorial-ingredient-tag.green { --tag-color: #5d8d42; --tag-bg: #eef7e8; }
+     .tutorial-ingredient-tag.blue { --tag-color: #4f78a8; --tag-bg: #eef4fb; }
+     .ingredient-drag-ghost { position: fixed; z-index: 100; pointer-events: none; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); background: #fffdf9; box-shadow: 0 8px 20px rgba(39, 35, 31, .18); font-size: 13px; font-weight: 760; transform: translate(-50%, -50%) rotate(-2deg); }
+     .app-frame.ingredient-guide-dragging .ingredient-guide-backdrop { pointer-events: none; }
+     /* Collapse the tray while dragging so the confirmed-ingredient drop zone is reachable. */
+     .app-frame.ingredient-guide-dragging .ingredient-guide { transform: translateY(calc(100% - 58px)); transition: none; }
+     .app-frame.ingredient-guide-host .content { padding-bottom: 142px; }
+     .app-frame.ingredient-guide-host .actions { margin-bottom: 78px; transform: translateY(-22px); }
+
      .direction-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .choice {
       padding: 18px;
@@ -167,8 +296,7 @@
     .intent-grid { display: grid; gap: 10px; }
     .intent-card { min-height: 84px; }
     .intent-card .intent-meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .intent-card.disabled { cursor: default; color: var(--muted); background: #f6f2eb; opacity: .72; }
-    .intent-card.disabled:hover { transform: none; }
+    .app-frame.home-mode .content { padding-bottom: 112px; }
     .recipe-card {
       position: relative;
       isolation: isolate;
@@ -475,11 +603,22 @@
       .prototype-banner { margin: 0; padding: 9px 14px; }
       .app-frame { min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; }
       .content { min-height: calc(100vh - 105px); padding: 30px 22px; }
+      .app-frame.home-mode .content { padding-bottom: 120px; }
       .direction-grid { grid-template-columns: 1fr; }
+      .camera-primary { min-height: 250px; }
+      .ingredient-guide-backdrop { position: fixed; }
+      .ingredient-guide { position: fixed; right: 10px; bottom: 10px; left: 10px; }
       .state-inspector { margin: 12px; width: auto; }
       .debug-mode { padding-right: 0; }
     }
+    @media (max-width: 360px) {
+      .content { padding-right: 18px; padding-left: 18px; }
+      .ingredient-tutorial-tags { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .camera-primary { min-height: 220px; }
+      .camera-primary strong { font-size: 20px; }
+    }
   </style>
+  <link rel="stylesheet" href="../shared/interaction-feedback.css">
 </head>
 <body>
   <div class="prototype-banner debug-only"><strong>PROTOTYPE</strong> · P-01 线性向导 · 非正式代码</div>
@@ -490,7 +629,12 @@
   </details>
 
   <script src="../shared/data-contract.js"></script>
+  <script src="../shared/local-store.js"></script>
+  <script src="../shared/ai-config.js"></script>
+  <script src="../shared/ai-direct.js"></script>
   <script src="./vision-adapter.js"></script>
+  <script src="../shared/back-navigation.js"></script>
+  <script src="../shared/interaction-feedback.js"></script>
   <script>
     const SCREENS = ['S00', 'S10', 'S15', 'S11', 'S12', 'S20', 'S30'];
     const SCREEN_NAMES = {
@@ -507,6 +651,14 @@
       { id: 'stirfry', label: '炒菜', hint: '快速下锅，搭配主食' },
       { id: 'quick', label: '简餐', hint: '步骤少，尽快解决一餐' },
       { id: 'any', label: '不限方向', hint: '都可以，直接看最匹配的' }
+    ];
+    const TUTORIAL_INGREDIENTS = [
+      { name: '番茄', emoji: '🍅', tone: 'red' },
+      { name: '鸡蛋', emoji: '🥚', tone: 'orange' },
+      { name: '食用油', emoji: '🫗', tone: 'green' },
+      { name: '土豆', emoji: '🥔', tone: 'orange' },
+      { name: '青菜', emoji: '🥬', tone: 'green' },
+      { name: '面条', emoji: '🍜', tone: 'blue' }
     ];
     const RECIPES = [
       {
@@ -556,9 +708,192 @@
           ['炒番茄', '番茄炒出较多汁液。', '汁液足以浇在主食上。'],
           ['组合', '混合鸡蛋并盖在主食上。', '浇头分布均匀。']
         ]
+      },
+      {
+        id: 'potato-egg-stirfry', name: '土豆炒鸡蛋', direction: 'stirfry', time: '约 20 分钟',
+        coreIngredients: ['土豆', '鸡蛋'],
+        reason: '核心材料：土豆、鸡蛋', optional: '葱、青椒可选',
+        target: '土豆熟透但不碎，鸡蛋柔软并均匀挂在土豆上',
+        steps: [
+          ['处理食材', '土豆切薄片或细条，鸡蛋打散。', '土豆厚薄接近，蛋液混合均匀。'],
+          ['炒鸡蛋', '锅中加油，蛋液凝固到刚好成块后盛出。', '鸡蛋完全凝固但仍然柔软。'],
+          ['炒土豆', '土豆入锅翻炒，必要时沿锅边加少量水焖熟。', '土豆可以用筷子轻松夹断。'],
+          ['合并调味', '鸡蛋回锅，与土豆翻匀后分次加盐。', '土豆和鸡蛋分布均匀，咸淡合适。']
+        ]
+      },
+      {
+        id: 'green-pepper-egg', name: '青椒炒蛋', direction: 'stirfry', time: '约 15 分钟',
+        coreIngredients: ['青椒', '鸡蛋'],
+        reason: '核心材料：青椒、鸡蛋', optional: '葱、生抽可选',
+        target: '青椒断生仍有清脆感，鸡蛋柔软不焦',
+        steps: [
+          ['处理食材', '青椒去籽切丝，鸡蛋打散。', '青椒丝粗细接近，蛋液混合均匀。'],
+          ['炒鸡蛋', '蛋液入锅推散，凝固后盛出。', '鸡蛋凝固但表面不发干。'],
+          ['炒青椒', '青椒入锅快速翻炒至颜色变亮。', '青椒断生，仍保留一点脆感。'],
+          ['合并调味', '鸡蛋回锅，翻匀后分次加盐。', '青椒和鸡蛋均匀裹上调味。']
+        ]
+      },
+      {
+        id: 'garlic-broccoli', name: '蒜蓉西兰花', direction: 'stirfry', time: '约 18 分钟',
+        coreIngredients: ['西兰花', '蒜'],
+        reason: '核心材料：西兰花、蒜', optional: '蚝油、淀粉水可选',
+        target: '西兰花熟透保持绿色，蒜香均匀但不发苦',
+        steps: [
+          ['处理食材', '西兰花掰成小朵，蒜切末。', '小朵大小接近，冲洗干净。'],
+          ['焯西兰花', '水开后放入西兰花，焯至颜色变亮后捞出沥水。', '西兰花刚好断生，不软塌。'],
+          ['炒香蒜末', '锅中加油，小火把蒜末炒出香味。', '蒜末浅金色、有香味但没有焦苦味。'],
+          ['合并调味', '西兰花回锅翻匀，分次加入盐。', '每朵西兰花都沾到蒜香和调味。']
+        ]
+      },
+      {
+        id: 'green-pepper-potato', name: '青椒土豆丝', direction: 'stirfry', time: '约 18 分钟',
+        coreIngredients: ['青椒', '土豆'],
+        reason: '核心材料：青椒、土豆', optional: '醋、蒜可选',
+        target: '土豆丝熟而不糊，青椒有清香和轻微脆感',
+        steps: [
+          ['处理食材', '土豆切丝后冲洗掉表面淀粉，青椒切丝。', '土豆丝粗细接近，沥干表面水分。'],
+          ['炒香配料', '锅中加油，先放青椒快速翻炒。', '青椒颜色变亮，香味出来。'],
+          ['炒土豆丝', '加入土豆丝大火翻炒，必要时沿锅边加少量水。', '土豆丝熟透但仍保持形状。'],
+          ['调味完成', '按喜好加入盐和少量醋，翻匀后出锅。', '酸味不过量，土豆丝不粘成团。']
+        ]
+      },
+      {
+        id: 'home-style-tofu', name: '家常豆腐', direction: 'stirfry', time: '约 22 分钟',
+        coreIngredients: ['豆腐'],
+        reason: '核心材料：豆腐', optional: '青椒、木耳、生抽可选',
+        target: '豆腐表面有轻微焦香，内部热透且保持完整',
+        steps: [
+          ['处理豆腐', '豆腐切成厚片，用厨房纸吸去表面水分。', '豆腐片大小接近，拿取时不易碎。'],
+          ['煎豆腐', '锅中加油，把豆腐两面煎至浅金色后盛出。', '表面定型并有浅金色，内部仍嫩。'],
+          ['烧入味', '锅中加入少量水和调味料，放回豆腐小火焖煮。', '豆腐吸收汤汁，锅中水分减少。'],
+          ['收汁完成', '转大火收至薄薄一层汁，轻轻翻匀。', '豆腐完整，表面挂汁而不干锅。']
+        ]
+      },
+      {
+        id: 'zucchini-egg', name: '西葫芦炒蛋', direction: 'stirfry', time: '约 15 分钟',
+        coreIngredients: ['西葫芦', '鸡蛋'],
+        reason: '核心材料：西葫芦、鸡蛋', optional: '蒜、生抽可选',
+        target: '西葫芦变软但不出大量水，鸡蛋成嫩块',
+        steps: [
+          ['处理食材', '西葫芦切片，鸡蛋打散。', '西葫芦片厚薄接近，蛋液混合均匀。'],
+          ['炒鸡蛋', '蛋液入锅，凝固到刚好成块后盛出。', '鸡蛋完全凝固但仍有嫩度。'],
+          ['炒西葫芦', '西葫芦入锅翻炒至边缘变软。', '西葫芦熟透，锅底没有大量积水。'],
+          ['合并调味', '鸡蛋回锅，与西葫芦翻匀并分次加盐。', '每片西葫芦都带有蛋香和调味。']
+        ]
+      },
+      {
+        id: 'seaweed-egg-soup', name: '紫菜蛋花汤', direction: 'soup', time: '约 10 分钟',
+        coreIngredients: ['紫菜', '鸡蛋'],
+        reason: '核心材料：紫菜、鸡蛋', optional: '虾皮、葱、香油可选',
+        target: '蛋花柔软分散，紫菜舒展，汤味清爽',
+        steps: [
+          ['准备蛋液', '鸡蛋打散，紫菜撕成小片。', '蛋液混合均匀，紫菜没有大块粘连。'],
+          ['煮汤底', '锅中加水煮至沸腾，放入紫菜。', '紫菜充分舒展，汤水保持沸腾。'],
+          ['加入蛋液', '转小火，让蛋液沿筷子或勺子缓慢流入汤中。', '蛋液形成细长、柔软的蛋花。'],
+          ['调味完成', '分次加入盐，按喜好滴入香油。', '汤味清楚，蛋花和紫菜分布均匀。']
+        ]
+      },
+      {
+        id: 'cabbage-tofu-soup', name: '白菜豆腐汤', direction: 'soup', time: '约 20 分钟',
+        coreIngredients: ['白菜', '豆腐'],
+        reason: '核心材料：白菜、豆腐', optional: '香菇、葱、白胡椒可选',
+        target: '白菜变软但不烂，豆腐热透，汤味清甜',
+        steps: [
+          ['处理食材', '白菜切段，豆腐切块。', '白菜段大小接近，豆腐块保持完整。'],
+          ['煮豆腐', '锅中加水，放入豆腐煮至汤水再次沸腾。', '豆腐内部热透，表面不散。'],
+          ['加入白菜', '放入白菜，中火煮至叶片变软。', '白菜熟透仍有形状，汤色清亮。'],
+          ['调味完成', '分次加入盐，按喜好加入白胡椒。', '汤味清楚，咸淡适合自己。']
+        ]
+      },
+      {
+        id: 'winter-melon-shrimp-soup', name: '冬瓜虾皮汤', direction: 'soup', time: '约 22 分钟',
+        coreIngredients: ['冬瓜', '虾皮'],
+        reason: '核心材料：冬瓜、虾皮', optional: '葱、香油可选',
+        target: '冬瓜半透明、软熟但不碎，汤里有自然鲜味',
+        steps: [
+          ['处理冬瓜', '冬瓜去皮去籽，切成厚片或小块。', '冬瓜块大小接近，边缘平整。'],
+          ['煮冬瓜', '冬瓜和水一起加热至沸腾。', '冬瓜开始变半透明，汤水保持清澈。'],
+          ['加入虾皮', '放入虾皮继续煮至冬瓜软熟。', '冬瓜筷子可穿透，虾皮鲜味释放。'],
+          ['调味完成', '分次加入盐，关火后按喜好滴入香油。', '汤味鲜而不咸，冬瓜保持完整。']
+        ]
+      },
+      {
+        id: 'hot-sour-tofu-soup', name: '酸辣豆腐汤', direction: 'soup', time: '约 20 分钟',
+        coreIngredients: ['豆腐', '鸡蛋'],
+        reason: '核心材料：豆腐、鸡蛋', optional: '木耳、醋、白胡椒可选',
+        target: '豆腐热透，蛋花分散，酸辣味可以按个人偏好调整',
+        steps: [
+          ['处理食材', '豆腐切丝或小块，鸡蛋打散。', '豆腐大小接近，蛋液混合均匀。'],
+          ['煮豆腐', '锅中加水，放入豆腐煮至汤水沸腾。', '豆腐热透但没有散碎。'],
+          ['加入蛋液', '保持轻微沸腾，缓慢倒入蛋液并轻轻推动。', '蛋液形成柔软的细蛋花。'],
+          ['调味完成', '关火前分次加入盐、醋和白胡椒，边尝边调整。', '酸辣平衡，豆腐和蛋花分布均匀。']
+        ]
+      },
+      {
+        id: 'vegetable-egg-noodles', name: '蔬菜鸡蛋面', direction: 'quick', time: '约 15 分钟',
+        coreIngredients: ['面条', '鸡蛋', '青菜'],
+        reason: '核心材料：面条、鸡蛋、青菜', optional: '葱、生抽可选',
+        target: '面条熟透有弹性，青菜变软，蛋液均匀融入汤面',
+        steps: [
+          ['准备食材', '青菜洗净，鸡蛋打散，准备面条。', '食材沥干，蛋液混合均匀。'],
+          ['煮面条', '水开后放入面条，按包装或个人偏好煮至刚熟。', '面条中心没有硬芯，仍有弹性。'],
+          ['加入青菜和蛋液', '放入青菜，沿锅边缓慢加入蛋液。', '青菜变软，蛋液形成小片或蛋花。'],
+          ['调味完成', '分次加入盐或生抽，尝味后出锅。', '汤面咸淡合适，面条和配料分布均匀。']
+        ]
+      },
+      {
+        id: 'egg-sandwich', name: '鸡蛋三明治', direction: 'quick', time: '约 15 分钟',
+        coreIngredients: ['面包', '鸡蛋'],
+        reason: '核心材料：面包、鸡蛋', optional: '生菜、沙拉酱可选',
+        target: '鸡蛋完全熟透，夹层均匀，面包边缘不被水分泡软',
+        steps: [
+          ['煮鸡蛋', '鸡蛋放入水中煮熟，捞出后剥壳。', '蛋白和蛋黄都完全凝固。'],
+          ['制作蛋馅', '鸡蛋切碎或压碎，按喜好加入少量调味。', '蛋馅颗粒均匀，湿度适中。'],
+          ['准备面包', '面包片按喜好稍微烘热，保持平整。', '面包温热但没有烤焦。'],
+          ['组合完成', '把蛋馅铺在面包上，加入可选配料后合上。', '蛋馅分布到边缘，拿取时不散落。']
+        ]
+      },
+      {
+        id: 'soy-egg-rice', name: '酱油鸡蛋拌饭', direction: 'quick', time: '约 10 分钟',
+        coreIngredients: ['米饭', '鸡蛋'],
+        reason: '核心材料：米饭、鸡蛋', optional: '海苔、葱、芝麻可选',
+        target: '米饭热透，鸡蛋熟度合适，酱油均匀但不过咸',
+        steps: [
+          ['准备米饭', '把已有米饭加热到中心温热。', '米饭没有冷硬块，颗粒仍然分开。'],
+          ['煎鸡蛋', '锅中加油，把鸡蛋煎至个人喜欢的熟度。', '蛋白凝固，蛋黄按个人偏好保持软或全熟。'],
+          ['调味拌饭', '米饭加入少量酱油和可选配料，先拌匀再尝味。', '酱油均匀裹在米饭上，颜色不过深。'],
+          ['组合完成', '把煎蛋放在米饭上，切开或整颗食用。', '鸡蛋和米饭搭配均匀，咸淡适合自己。']
+        ]
+      },
+      {
+        id: 'potato-egg-bowl', name: '土豆鸡蛋盖饭', direction: 'quick', time: '约 25 分钟',
+        coreIngredients: ['土豆', '鸡蛋'],
+        reason: '核心材料：土豆、鸡蛋', optional: '需要已有米饭；葱、生抽可选',
+        target: '土豆软熟入味，鸡蛋完整，汤汁能覆盖米饭',
+        steps: [
+          ['处理食材', '土豆切小块，鸡蛋打散，准备已有米饭。', '土豆块大小接近，米饭提前热好。'],
+          ['煮土豆', '土豆加水煮至八成熟，水量保持能形成少量汤汁。', '土豆可以插入但还不易碎。'],
+          ['加入蛋液', '转小火，缓慢加入蛋液并轻轻推动。', '蛋液凝固成柔软的蛋花或蛋片。'],
+          ['浇饭完成', '分次调味，确认土豆熟透后浇在米饭上。', '汤汁能覆盖米饭，土豆和鸡蛋分布均匀。']
+        ]
+      },
+      {
+        id: 'scallion-soy-noodles', name: '葱油拌面', direction: 'quick', time: '约 12 分钟',
+        coreIngredients: ['面条', '葱'],
+        reason: '核心材料：面条、葱', optional: '生抽、芝麻可选',
+        target: '面条熟而不软烂，葱油香味均匀裹在面条上',
+        steps: [
+          ['处理食材', '葱切段或切丝，准备面条和调味料。', '葱段大小接近，调味料放在手边。'],
+          ['煮面条', '水开后放入面条，煮至刚熟后捞出。', '面条没有硬芯，仍有弹性。'],
+          ['熬葱油', '锅中加油，放入葱小火加热至香味出来。', '葱边缘微黄但没有焦苦味。'],
+          ['拌匀完成', '加入面条和少量生抽，快速翻拌均匀。', '每根面条都挂上薄薄的葱油和调味。']
+        ]
       }
     ];
     const RECIPE_DRAFT_STORAGE_KEY = 'food-cook:recipe-drafts';
+    const RECIPE_DISCOVERY_HISTORY_KEY = 'food-cook:recipe-discovery-history';
+    const MAX_RECIPE_DRAFTS = 100;
+    const MAX_RECIPE_DISCOVERY_HISTORY = 100;
     const queryParams = new URLSearchParams(window.location.search);
     document.body.classList.toggle('debug-mode', queryParams.get('debug') === '1');
     const dataContract = window.FoodCookDataContract;
@@ -568,7 +903,7 @@
         const raw = localStorage.getItem(RECIPE_DRAFT_STORAGE_KEY);
         const parsed = JSON.parse(raw || '[]');
         const drafts = Array.isArray(parsed) ? parsed : parsed?.records;
-        return Array.isArray(drafts) ? drafts.filter(item => item && item.sourceStatus === 'external_draft').slice(0, 100) : [];
+        return Array.isArray(drafts) ? drafts.filter(item => item && item.sourceStatus === 'external_draft').slice(0, MAX_RECIPE_DRAFTS) : [];
       } catch (error) {
         return [];
       }
@@ -577,17 +912,18 @@
     const initialState = () => ({
       intent: 'none',
       screen: 'S00',
-       ingredients: ['番茄', '鸡蛋', '食用油', '盐'],
+       ingredients: [],
        photoScan: null,
        direction: null,
       selectedRecipeId: null,
       externalRecipeConfirmed: false,
       recipeDiscovery: { status: 'idle', recipes: [], error: null },
       savedRecipeDrafts: loadSavedRecipeDrafts(),
-      cookStep: 0,
-      cookingStarted: false,
-      flowDrawerOpen: false,
-      completed: false,
+       cookStep: 0,
+       cookingStarted: false,
+       flowDrawerOpen: false,
+       ingredientGuideOpen: false,
+       completed: false,
       sharedDish: false,
       feedback: null,
       downstreamInvalidatedBy: null,
@@ -600,6 +936,7 @@
      let state = initialState();
     let photoScanRequestId = 0;
     let recipeDiscoveryRequestId = 0;
+    let recipeDiscoveryHistorySequence = 0;
     function restoreSharedCookingReturn() {
       if (queryParams.get('resume') !== 'cooking') return;
       const raw = (() => { try { return sessionStorage.getItem('food-cook:p01-return'); } catch (error) { return null; } })();
@@ -620,9 +957,14 @@
       state.lastAction = `returned_from_shared_cooking:${queryParams.get('result') || 'paused'}`;
     }
     restoreSharedCookingReturn();
-    let drawerGesture = null;
-    let detailSwipeGesture = null;
-    let ignoreNextDrawerClick = false;
+     let drawerGesture = null;
+     let detailSwipeGesture = null;
+     let ingredientGuideGesture = null;
+     let tutorialIngredientGesture = null;
+     let ignoreNextDrawerClick = false;
+     let ignoreNextIngredientGuideClick = false;
+     let ignoreNextTutorialIngredientClick = false;
+     let ignoreNextTutorialIngredientTarget = null;
     const root = document.getElementById('prototype');
     const stateOutput = document.getElementById('state-output');
 
@@ -654,6 +996,10 @@
       ];
       return all.filter((recipe, index, list) => recipe?.id && list.findIndex(item => item.id === recipe.id) === index);
     }
+    function localRecipeCatalog() {
+      const all = [...RECIPES, ...(state.savedRecipeDrafts || [])];
+      return all.filter((recipe, index, list) => recipe?.id && list.findIndex(item => item.id === recipe.id) === index);
+    }
     function selectedRecipe() {
       return catalogRecipes().find(recipe => recipe.id === state.selectedRecipeId) ?? null;
     }
@@ -665,7 +1011,7 @@
       return !core.length || core.every(item => state.ingredients.includes(item));
     }
     function availableRecipes() {
-      return RECIPES.filter(recipe => (!recipe.showWhen || state.ingredients.includes(recipe.showWhen)) && recipeHasCoreIngredients(recipe));
+      return localRecipeCatalog().filter(recipe => (!recipe.showWhen || state.ingredients.includes(recipe.showWhen)) && recipeHasCoreIngredients(recipe));
     }
     function recommendations() {
       const recipes = availableRecipes();
@@ -691,6 +1037,9 @@
         quick: `<svg viewBox="0 0 80 80" aria-hidden="true" focusable="false"><path class="stroke" d="M27 22v-5c0-4 3-7 7-7h12c4 0 7 3 7 7v5"></path><rect class="fill" x="12" y="22" width="56" height="40" rx="9"></rect><rect class="stroke" x="12" y="22" width="56" height="40" rx="9"></rect><path class="detail" d="M12 37h56M30 37v25M50 37v25"></path></svg>`
       };
       return `<span class="recipe-direction-art ${className}" title="${escapeHtml(label)}" aria-hidden="true">${icons[className]}</span>`;
+    }
+    function isSavedRecipe(recipe) {
+      return Boolean(recipe && (state.savedRecipeDrafts || []).some(item => item.id === recipe.id));
     }
     function recipeCardAriaLabel(recipe) {
       return escapeHtml(`${recipe.name}，${directionLabel(recipe.direction)}方向，打开料理详情`);
@@ -726,29 +1075,41 @@
      function ingredientChips() {
        return state.ingredients.map(item => `<span class="chip">${escapeHtml(item)}<button type="button" data-action="remove-ingredient" data-value="${escapeHtml(item)}" aria-label="删除 ${escapeHtml(item)}">×</button></span>`).join('');
      }
-     function photoCandidateLabels(fileName = '') {
-       const known = [
-         ['番茄', /(番茄|西红柿|tomato)/i],
+      function photoCandidateLabels(fileName = '') {
+        const known = [
+          ['番茄', /(番茄|西红柿|tomato)/i],
          ['鸡蛋', /(鸡蛋|蛋|egg)/i],
          ['土豆', /(土豆|马铃薯|potato)/i],
          ['食用油', /(食用油|菜油|油|oil)/i],
          ['盐', /(盐|salt)/i],
-         ['面粉', /(面粉|flour)/i]
-       ];
-       const fromName = known.filter(([, pattern]) => pattern.test(fileName)).map(([label]) => label);
-       return fromName.length ? fromName.slice(0, 4) : ['番茄', '鸡蛋'];
-     }
+          ['面粉', /(面粉|flour)/i]
+        ];
+        const fromName = known.filter(([, pattern]) => pattern.test(fileName)).map(([label]) => label);
+        // 文件名无法证明图片里有什么；没有真实识别结果时保持空白，避免伪造默认食材。
+        return fromName.slice(0, 4);
+      }
      function visionRuntimeConfig() {
-       const endpoint = String(window.FOOD_COOK_VISION_ENDPOINT || queryParams.get('visionEndpoint') || '').trim();
+       const savedConfig = window.FoodCookAIConfig?.read?.() || {};
+       const configuredEndpoint = String(window.FOOD_COOK_VISION_ENDPOINT || queryParams.get('visionEndpoint') || '').trim();
+       const savedEndpoint = window.FoodCookAIConfig?.endpoint?.(savedConfig, 'vision') || '';
+       const defaultEndpoint = window.location.protocol === 'http:' ? '/api/vision' : '';
+       const endpoint = configuredEndpoint || savedEndpoint || defaultEndpoint;
        const requestedMode = queryParams.get('vision');
-       return { endpoint, mode: requestedMode || (endpoint ? 'live' : 'demo') };
+       const provider = configuredEndpoint ? 'compatible' : (window.FoodCookAIConfig?.provider?.(savedConfig) || 'none');
+       return {
+         endpoint: String(endpoint).trim(),
+         headers: window.FoodCookAIConfig?.headers?.(savedConfig) || {},
+         provider,
+         mode: requestedMode || (endpoint ? 'live' : (savedConfig.apiKey ? 'live' : 'demo'))
+       };
      }
-     function photoScanStatusText(scan) {
-       if (scan.status === 'recognizing') return '正在识别图片，请稍候…';
-       if (scan.status === 'error') return `${scan.error || '图片识别暂时不可用'} · 可以手动输入食材`;
-       if (scan.mock) return `${scan.name || '已上传图片'} · 原型演示候选，请确认`;
-       return `${scan.name || '已上传图片'} · 视觉候选请确认`;
-     }
+      function photoScanStatusText(scan) {
+        if (scan.status === 'recognizing') return '正在识别图片，请稍候…';
+        if (scan.status === 'error') return `${scan.error || '图片识别暂时不可用'} · 也可以直接输入食材`;
+        if (scan.status === 'ready' && !(scan.candidates || []).length) return '暂时没识别到食材，也可以直接输入';
+        if (scan.mock) return `${scan.name || '已上传图片'} · 请确认图片中的食材`;
+        return `${scan.name || '已上传图片'} · 请确认识别到的食材`;
+      }
      function photoScanMarkup() {
        const scan = state.photoScan;
        if (!scan) return '';
@@ -757,7 +1118,9 @@
          return `<button class="photo-candidate ${added ? 'added' : ''}" type="button" data-action="add-photo-ingredient" data-value="${escapeHtml(label)}" ${added ? 'disabled' : ''}>${escapeHtml(label)}${added ? ' · 已加入' : ' · 加入'}</button>`;
        }).join('');
        const readyActions = scan.status === 'ready' && scan.candidates?.length ? `<div class="photo-scan-actions"><button class="secondary" type="button" data-action="add-all-photo-ingredients">全部加入</button></div>` : '';
-       const candidateMarkup = scan.status === 'ready' ? `<div class="photo-candidates">${candidates}</div>` : `<p class="photo-scan-status ${scan.status === 'error' ? 'error' : ''}">${escapeHtml(photoScanStatusText(scan))}</p>`;
+        const candidateMarkup = scan.status === 'ready'
+          ? (scan.candidates?.length ? `<div class="photo-candidates">${candidates}</div>` : `<p class="photo-scan-status">${escapeHtml(photoScanStatusText(scan))}</p>`)
+          : `<p class="photo-scan-status ${scan.status === 'error' ? 'error' : ''}">${escapeHtml(photoScanStatusText(scan))}</p>`;
        const readyDescription = scan.status === 'ready' ? `<p>${escapeHtml(photoScanStatusText(scan))}</p>` : '';
        return `<section class="photo-scan-card ${escapeHtml(scan.status || 'ready')}" aria-label="图片识别候选"><div class="photo-scan-head"><strong>图片识别候选</strong><button type="button" data-action="clear-photo-scan" aria-label="清除图片识别结果">×</button></div><div class="photo-scan-body"><img class="photo-scan-preview" src="${escapeHtml(scan.preview || '')}" alt="已上传的食材图片"><div class="photo-scan-copy">${readyDescription}${candidateMarkup}</div></div>${readyActions}</section>`;
       }
@@ -767,10 +1130,10 @@
           <strong>${item.label}</strong><span class="muted small">${item.hint}</span>
         </button>`).join('');
     }
-    function recipeCards() {
-      return recommendations().map((recipe, index) => `
+    function recipeCards(recipes = recommendations()) {
+      return recipes.map((recipe, index) => `
         <button type="button" class="recipe-card ${state.selectedRecipeId === recipe.id ? 'selected' : ''}" data-action="select-recipe" data-recipe="${escapeHtml(recipe.id)}" aria-label="${recipeCardAriaLabel(recipe)}">
-          <span class="eyebrow">${index === 0 ? '最匹配' : '可选方案'}</span>
+          <span class="eyebrow">${isSavedRecipe(recipe) ? '我的菜品' : (index === 0 ? '最匹配' : '可选方案')}</span>
           <h3>${escapeHtml(recipe.name)}</h3>
           <p class="muted small">${escapeHtml(recipe.reason)} · ${escapeHtml(recipeOptional(recipe))}</p>
           <span class="recipe-meta"><span class="tag good">${escapeHtml(recipe.time)}</span></span>
@@ -780,7 +1143,7 @@
     function discoveredRecipeCards(recipes) {
       return (recipes || []).map(recipe => `
         <button type="button" class="recipe-card external-draft ${state.selectedRecipeId === recipe.id ? 'selected' : ''}" data-action="select-recipe" data-recipe="${escapeHtml(recipe.id)}" aria-label="${recipeCardAriaLabel(recipe)}">
-          <span class="eyebrow">AI整理草稿</span>
+          <span class="eyebrow">${isSavedRecipe(recipe) ? '我的菜品' : '待确认菜谱'}</span>
           <h3>${escapeHtml(recipe.name)}</h3>
           <p class="muted small">${escapeHtml(recipe.reason)} · ${escapeHtml(recipe.optional)}</p>
           <span class="recipe-meta"><span class="tag draft">${escapeHtml(recipe.time)}</span><span class="tag">${(recipe.sources || []).length} 个公开来源</span></span>
@@ -791,43 +1154,82 @@
       const excluded = new Set(excludeIds);
       const drafts = (state.savedRecipeDrafts || []).filter(recipe => !excluded.has(recipe.id));
       if (!drafts.length) return '';
-      return `<section class="recipe-discovery-panel"><div class="discovery-head"><span class="eyebrow">我的菜品草稿</span><span class="tag draft">${drafts.length} 个</span></div><p class="discovery-source-note">你保存过的网上方案只在本机草稿中，不会冒充正式菜品库。</p><div class="recipe-discovery-results">${discoveredRecipeCards(drafts)}</div></section>`;
+      return `<section class="recipe-discovery-panel"><div class="discovery-head"><span class="eyebrow">我的菜品库</span><span class="tag draft">${drafts.length} 个</span></div><p class="discovery-source-note">菜谱整理完成后会自动保存在本地，并参与后续推荐；来源仍会保留，方便复核。</p><div class="recipe-discovery-results">${discoveredRecipeCards(drafts)}</div></section>`;
     }
     function recipeDiscoveryErrorMessage(error) {
       const messages = {
-        DEEPSEEK_API_KEY_MISSING: '搜索服务尚未配置，请先在服务端 .env 填写 API Key。',
-        RECIPE_DISCOVERY_UPSTREAM_ERROR: '搜索服务暂时不可用，请稍后重试。',
-        RECIPE_DISCOVERY_UPSTREAM_UNAVAILABLE: '暂时无法连接搜索服务，请检查网络后重试。',
-        RECIPE_DISCOVERY_RESPONSE_INVALID: '搜索结果格式无法读取，请重新搜索。',
-        RECIPE_DISCOVERY_NO_RESULTS: '没有找到带可靠来源的可用菜谱。',
+        DEEPSEEK_API_KEY_MISSING: '菜谱整理还没准备好，请先在个人页完成 AI 配置。',
+        DEEPSEEK_API_KEY_INVALID: '访问密钥无效，请在个人页检查后重试。',
+        RECIPE_DISCOVERY_UPSTREAM_ERROR: '菜谱整理暂时不可用，请稍后再试。',
+        RECIPE_DISCOVERY_UPSTREAM_UNAVAILABLE: '暂时无法完成菜谱整理，请检查网络后再试。',
+        RECIPE_DISCOVERY_RESPONSE_INVALID: '这次整理结果无法读取，请重新试一次。',
+        RECIPE_DISCOVERY_RESPONSE_INCOMPLETE: '这次整理没有完整完成，请稍后再试。',
+        RECIPE_DISCOVERY_NO_RESULTS: '暂时没找到合适的公开菜谱。',
         RECIPE_DISCOVERY_INGREDIENTS_REQUIRED: '请先确认至少一种食材。',
-        RECIPE_DISCOVERY_FETCH_FAILED: '无法连接本地搜索代理，请确认代理正在运行。',
-        RECIPE_DISCOVERY_TIMEOUT: '搜索超过等待时间，请稍后重试。'
+        RECIPE_DISCOVERY_FETCH_FAILED: '菜谱整理暂时不可用，请在个人页检查 AI 配置。',
+        RECIPE_DISCOVERY_TIMEOUT: '整理等待时间有点长，请稍后再试。',
+        AI_NETWORK_BLOCKED: '当前环境暂时无法直连 AI，请检查网络；安卓安装包会使用原生网络通道。',
+        AI_UPSTREAM_ERROR: '菜谱整理暂时不可用，请稍后再试。'
       };
-      return messages[error?.code] || '网上找方案失败，请稍后重试。';
+      return messages[error?.code] || '暂时没找到合适菜谱，请稍后重试。';
     }
     function recipeDiscoveryRuntimeConfig() {
+      const savedConfig = window.FoodCookAIConfig?.read?.() || {};
       const configured = String(window.FOOD_COOK_RECIPE_ENDPOINT || queryParams.get('recipeEndpoint') || '').trim();
-      const defaultEndpoint = /^https?:$/.test(window.location.protocol) ? '/api/recipe-discovery' : '';
-      return { endpoint: configured || defaultEndpoint };
+      const savedEndpoint = window.FoodCookAIConfig?.endpoint?.(savedConfig, 'recipe') || '';
+      const defaultEndpoint = window.location.protocol === 'http:' ? '/api/recipe-discovery' : '';
+      return {
+        endpoint: configured || savedEndpoint || defaultEndpoint,
+        headers: window.FoodCookAIConfig?.headers?.(savedConfig) || {},
+        provider: configured ? 'compatible' : (window.FoodCookAIConfig?.provider?.(savedConfig) || 'none')
+      };
+    }
+
+    async function readRecipeDiscoveryPayload(response) {
+      const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('application/json')) {
+        throw Object.assign(new Error('RECIPE_DISCOVERY_RESPONSE_INVALID'), { code: 'RECIPE_DISCOVERY_RESPONSE_INVALID' });
+      }
+      let payload;
+      try {
+        payload = await response.json();
+      } catch (error) {
+        throw Object.assign(new Error('RECIPE_DISCOVERY_RESPONSE_INVALID'), { code: 'RECIPE_DISCOVERY_RESPONSE_INVALID' });
+      }
+      if (!response.ok) {
+        const code = payload?.error || 'RECIPE_DISCOVERY_UPSTREAM_ERROR';
+        throw Object.assign(new Error(payload?.message || code), { code });
+      }
+      if (!payload || typeof payload !== 'object') {
+        throw Object.assign(new Error('RECIPE_DISCOVERY_RESPONSE_INVALID'), { code: 'RECIPE_DISCOVERY_RESPONSE_INVALID' });
+      }
+      if (!Array.isArray(payload.recipes) || !payload.recipes.length) {
+        throw Object.assign(new Error('RECIPE_DISCOVERY_NO_RESULTS'), { code: 'RECIPE_DISCOVERY_NO_RESULTS' });
+      }
+      return payload;
     }
     function recipeDiscoveryMarkup(localRecommendations) {
       const discovery = state.recipeDiscovery || { status: 'idle', recipes: [], error: null };
       const hasLocal = localRecommendations.length > 0;
-      const searchAction = `<button class="secondary" type="button" data-action="discover-recipes" ${discovery.status === 'searching' ? 'disabled' : ''}>${discovery.status === 'ready' ? '重新搜索' : '网上找方案'}</button>`;
+      const searchAction = `<button class="secondary" type="button" data-action="discover-recipes" ${discovery.status === 'searching' ? 'disabled' : ''}>${discovery.status === 'ready' ? '重新整理' : '发现更多菜谱'}</button>`;
       if (discovery.status === 'searching') {
-        return `<section class="recipe-discovery-panel searching"><div class="discovery-head"><span class="eyebrow">正在搜索公开来源</span><span class="tag good">请稍候</span></div><p>正在按“${escapeHtml(state.ingredients.join('、'))}”和“${escapeHtml(directionLabel(state.direction))}”整理方案，不会自动写入正式菜品库。</p></section>${savedRecipeCards()}`;
+        return `<section class="recipe-discovery-panel searching"><div class="discovery-head"><span class="eyebrow">正在为你整理菜谱</span><span class="tag good">请稍候</span></div><p>正在按“${escapeHtml(state.ingredients.join('、'))}”和“${escapeHtml(directionLabel(state.direction))}”寻找公开做法，并整理成可执行步骤。</p></section>${savedRecipeCards(localRecommendations.map(recipe => recipe.id))}`;
       }
       if (discovery.status === 'ready' && discovery.recipes?.length) {
-        return `<section class="recipe-discovery-panel"><div class="discovery-head"><span class="eyebrow">AI整理草稿 · 公开来源</span>${searchAction}</div><p class="discovery-source-note">以下方案来自网上公开资料，已保留来源但尚未验证；请选择后检查，再决定是否保存或开始做饭。</p><div class="recipe-discovery-results">${discoveredRecipeCards(discovery.recipes)}</div></section>${savedRecipeCards((discovery.recipes || []).map(recipe => recipe.id))}`;
+        const excluded = [...localRecommendations.map(recipe => recipe.id), ...(discovery.recipes || []).map(recipe => recipe.id)];
+        const savedCount = Number(discovery.savedCount || 0);
+        const saveNote = savedCount > 0
+          ? `本次已自动保存 ${savedCount} 道到我的菜品库；开始前仍请检查来源和做法。`
+          : '本次结果暂未保存，请稍后再试。';
+        return `<section class="recipe-discovery-panel"><div class="discovery-head"><span class="eyebrow">本次整理 · 已记录</span>${searchAction}</div><p class="discovery-source-note">${saveNote} 方案来自公开资料，开始前仍请检查做法。</p><div class="recipe-discovery-results">${discoveredRecipeCards(discovery.recipes)}</div></section>${savedRecipeCards(excluded)}`;
       }
       if (discovery.status === 'error') {
-        return `<section class="recipe-discovery-panel error"><div class="discovery-head"><span class="eyebrow">网上找方案失败</span>${searchAction}</div><p>${escapeHtml(discovery.error || '请稍后重试。')}</p><p class="discovery-source-note">你也可以继续添加食材，或回到上一步调整方向。</p></section>${savedRecipeCards()}`;
+        return `<section class="recipe-discovery-panel error"><div class="discovery-head"><span class="eyebrow">暂时没找到合适菜谱</span>${searchAction}</div><p>${escapeHtml(discovery.error || '请稍后重试。')}</p><p class="discovery-source-note">你也可以继续添加食材，或回到上一步调整方向。</p></section>${savedRecipeCards(localRecommendations.map(recipe => recipe.id))}`;
       }
       if (!hasLocal) {
-        return `<section class="recipe-discovery-panel empty"><div class="discovery-head"><span class="eyebrow">菜品库暂时没有匹配方案</span><span class="tag">核心材料不匹配</span></div><p>当前已确认的食材还没有对应的本地菜谱。可以让 AI 搜索公开资料，整理成待确认草稿。</p>${searchAction}</section>${savedRecipeCards()}`;
+        return `<section class="recipe-discovery-panel empty"><div class="discovery-head"><span class="eyebrow">我的菜品库暂时没有合适方案</span><span class="tag">准备自动整理</span></div><p>当前没有合适的本地菜谱，系统会自动寻找公开做法，整理成步骤并保存到我的菜品库。</p></section>${savedRecipeCards()}`;
       }
-      return `<section class="recipe-discovery-panel"><div class="discovery-head"><span class="eyebrow">没找到合适的？</span>${searchAction}</div><p class="discovery-source-note">可以按当前食材和方向搜索公开菜谱；结果会标记为草稿，需你检查后才能保存。</p></section>${savedRecipeCards()}`;
+      return `<section class="recipe-discovery-panel"><div class="discovery-head"><span class="eyebrow">想再发现几道？</span>${searchAction}</div><p class="discovery-source-note">可以按当前食材和方向重新整理；完成后会自动保存到这台设备的菜品记录。</p></section>${savedRecipeCards(localRecommendations.map(recipe => recipe.id))}`;
     }
     function flowStageSummary(screen, recipe) {
       if (screen === 'S00') return intentLabel();
@@ -876,7 +1278,28 @@
           <div class="drawer-list">${flowRows(recipe)}</div>
           <button class="pull-zone" id="flow-pull-zone" type="button" data-action="toggle-flow-drawer" aria-expanded="${state.flowDrawerOpen}">
             <span class="pull-zone-inner"><span class="pull-handle"></span><span>${state.flowDrawerOpen ? '向上推或点击收起' : '从顶部向下滑，查看或返回全部流程'}</span></span>
+           </button>
+         </aside>`;
+    }
+    function tutorialIngredientTags() {
+      return TUTORIAL_INGREDIENTS.map(item => {
+        const added = state.ingredients.includes(item.name);
+        return `<button class="tutorial-ingredient-tag ${item.tone} ${added ? 'added' : ''}" type="button" draggable="${added ? 'false' : 'true'}" data-tutorial-ingredient="true" data-action="tutorial-add-ingredient" data-value="${escapeHtml(item.name)}" aria-pressed="${added}" ${added ? 'disabled' : ''}><span class="tutorial-ingredient-emoji" aria-hidden="true">${item.emoji}</span><span>${escapeHtml(item.name)}</span>${added ? '<span aria-hidden="true">✓</span>' : ''}</button>`;
+      }).join('');
+    }
+    function ingredientTutorialDrawer() {
+      const open = state.ingredientGuideOpen;
+      return `
+        <div class="ingredient-guide-backdrop ${open ? 'open' : ''}" data-action="close-ingredient-guide" aria-hidden="${!open}"></div>
+        <aside class="ingredient-guide ${open ? 'open' : ''}" id="ingredient-guide" aria-label="教程确认食材" aria-hidden="${!open}">
+          <button class="ingredient-guide-handle" id="ingredient-guide-handle" type="button" data-action="toggle-ingredient-guide" aria-expanded="${open}">
+            <span class="pull-handle"></span><strong>${open ? '向下推或点击收起' : '教程确认食材 · 上拉查看'}</strong>
           </button>
+          <div class="ingredient-guide-body">
+            <div class="ingredient-guide-title"><div><span class="eyebrow">教程确认</span><h3>把看见的食材拖到上方</h3></div><button class="ingredient-guide-close" type="button" data-action="close-ingredient-guide" aria-label="关闭教程确认食材">×</button></div>
+            <p class="ingredient-guide-copy">这些是示例标签，不会自动加入。拖到“已确认食材”区域，或点按标签添加。</p>
+            <div class="ingredient-tutorial-tags">${tutorialIngredientTags()}</div>
+          </div>
         </aside>`;
     }
     function openSharedCooking(recipe) {
@@ -900,18 +1323,25 @@
         if (!url) return '';
         return `<li><a href="${escapeHtml(url)}" target="_blank" rel="noreferrer">${escapeHtml(source.title || url)}</a></li>`;
       }).join('');
-      const saved = (state.savedRecipeDrafts || []).some(item => item.id === recipe.id);
+      const saved = isSavedRecipe(recipe);
       const safetyNotes = Array.isArray(recipe.safetyNotes) ? recipe.safetyNotes : [];
       const safety = safetyNotes.length
         ? `<p><strong>安全提醒：</strong>${escapeHtml(safetyNotes.join('；'))}</p>`
         : '';
-      return `<section class="discovery-review"><div class="spread"><strong>AI整理草稿</strong><span class="tag draft">需你确认</span></div><p class="muted small">这份方案来自公开网页，仅作为参考草稿；来源和做法请先检查，确认后再开始。</p>${safety}<div><strong class="small">来源</strong><ul class="source-list">${sources}</ul></div><div class="draft-save-row"><button class="secondary" type="button" data-action="save-discovered-draft" ${saved ? 'disabled' : ''}>${saved ? '已保存到我的草稿' : '保存到我的菜品草稿'}</button>${saved ? '<span class="muted small">仅保存在本机</span>' : ''}</div></section>`;
+      const missing = Array.isArray(recipe.missingIngredients) ? recipe.missingIngredients.filter(Boolean) : [];
+      const missingMarkup = missing.length
+        ? `<p><strong>可能还需要：</strong>${escapeHtml(missing.join('、'))}</p>`
+        : '';
+      const saveControl = saved
+        ? '<span class="tag good">已自动保存到我的菜品库</span>'
+        : '<button class="secondary" type="button" data-action="save-discovered-draft">保存到我的菜品库</button>';
+      return `<section class="discovery-review"><div class="spread"><strong>${saved ? '我的菜品记录' : '待确认菜谱'}</strong><span class="tag draft">${saved ? '已自动保存' : '需你确认'}</span></div><p class="muted small">这份方案来自公开网页，仅作为参考方案；${saved ? '已保存到本地，开始前仍请检查来源和做法。' : '来源和做法请先检查，确认后会自动保存。'}</p>${missingMarkup}${safety}<div><strong class="small">来源</strong><ul class="source-list">${sources}</ul></div><div class="draft-save-row">${saveControl}${saved ? '<span class="muted small">后续会参与本地推荐</span>' : ''}</div></section>`;
     }
 
     function screenContent() {
       const recipe = selectedRecipe();
       if (state.screen === 'S00') return `
-        <span class="eyebrow">S00 · 进入 Food-Cook</span><h1>今天想做什么？</h1>
+        <span class="eyebrow">开始</span><h1>今天想做什么？</h1>
         <p class="muted">先选目的，再进入对应流程。想吃饭的人直接开始，不会被教程和共创打断。</p>
         <div class="intent-grid">
           <button class="choice intent-card selected" type="button" data-action="start-eat-flow">
@@ -926,30 +1356,45 @@
             <div class="intent-meta"><strong>制作一份教程</strong><span class="tag good">明确进入</span></div>
             <span class="small">专门记录步骤、判断标准和可复做流程。</span>
           </button>
-          <div class="choice intent-card disabled" aria-disabled="true">
-            <div class="intent-meta"><strong>浏览广场</strong><span class="tag">后续入口</span></div>
-            <span class="small">查看成品、料理版本和别人公开的改良。</span>
-          </div>
         </div>
         <div class="row data-tools"><a href="../shared/data-management/index.html">本地数据与备份&nbsp;→</a></div>`;
       if (state.screen === 'S10') return `
-        <span class="eyebrow">S10 · 食材输入</span><h1>你手边有什么？</h1>
-         <p class="muted">先确认已有食材，可以输入、语音，或拍照/上传后确认识别结果。</p>
-         ${recalculationNotice()}
-         <div class="row">${ingredientChips()}</div>
-         <div class="input-line"><input id="ingredient-input" placeholder="添加一种食材"><button class="voice-button" type="button" data-action="voice-input" data-voice-target="ingredient-input" aria-label="语音输入食材" title="语音输入食材"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button><button class="secondary" type="button" data-action="add-ingredient">添加</button></div>
-         <div class="ingredient-photo-tools"><input id="ingredient-photo" type="file" accept="image/*" capture="environment" data-ingredient-photo="true"><button class="secondary" type="button" data-action="pick-ingredient-photo">拍照 / 上传图片</button><span class="muted small">识别后由你确认再加入</span></div>
-         ${photoScanMarkup()}`;
+        <div class="ingredient-screen">
+          <div><span class="eyebrow">S10 · 食材输入</span><h1>你手边有什么？</h1><p class="muted ingredient-lead">拍一张食材照，或手动补充。</p></div>
+          ${recalculationNotice()}
+          <section class="ingredient-camera-stage" aria-label="拍摄或上传食材">
+            <input id="ingredient-photo" type="file" accept="image/*" capture="environment" data-ingredient-photo="true">
+            <button class="camera-primary" type="button" data-action="pick-ingredient-photo">
+              <span class="camera-icon-wrap" aria-hidden="true"><svg class="camera-icon" viewBox="0 0 48 48"><path d="M9 17h6l3-5h12l3 5h6a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4Z"></path><circle cx="24" cy="27" r="7"></circle><circle cx="35" cy="22" r="1.5" fill="currentColor" stroke="none"></circle></svg></span>
+              <strong>拍照 / 上传食材</strong><small>识别后由你确认</small>
+            </button>
+            <p class="camera-note">把要用的食材放在同一张照片里，识别结果不会自动加入。</p>
+          </section>
+          ${photoScanMarkup()}
+          <section class="ingredient-manual" aria-label="手动输入食材">
+            <div class="ingredient-manual-head"><strong>手动补充</strong><span>拍摄不可用时再使用</span></div>
+            <div class="input-line manual-input-line"><input id="ingredient-input" placeholder="输入一种食材"><button class="voice-button" type="button" data-action="voice-input" data-voice-target="ingredient-input" aria-label="语音输入食材" title="语音输入食材"><svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg></button><button class="secondary" type="button" data-action="add-ingredient">添加</button></div>
+          </section>
+          <section class="ingredient-confirm-zone" id="ingredient-drop-zone" data-ingredient-dropzone="true" aria-label="已确认食材">
+            <div class="ingredient-confirm-head"><strong>已确认食材</strong><span>可删除或拖入教程标签</span></div>
+            <div class="ingredient-chips">${state.ingredients.length ? ingredientChips() : '<p class="ingredient-empty-hint">还没有食材。先拍照识别，或从下方教程标签开始。</p>'}</div>
+          </section>
+        </div>`;
       if (state.screen === 'S15') return `
         <span class="eyebrow">S15 · 料理方向</span><h1>这顿想往哪个方向做？</h1>
-        <p class="muted">方向只帮助缩小推荐，不要求补充教程资料。</p>
+        <p class="muted">点选方向后直接查看推荐；也可以选“不限方向”。</p>
         ${recalculationNotice()}
         <div class="direction-grid">${directionChoices()}</div>`;
       if (state.screen === 'S11') {
-        const localRecommendations = recommendations();
+        const discoveredIds = new Set(
+          state.recipeDiscovery?.status === 'ready'
+            ? (state.recipeDiscovery.recipes || []).map(item => item.id)
+            : []
+        );
+        const localRecommendations = recommendations().filter(recipe => !discoveredIds.has(recipe.id));
         return `
         <span class="eyebrow">S11 · 料理推荐</span><h1>${recommendationTitle()}</h1>
-        ${localRecommendations.length ? `<div class="stack">${recipeCards()}</div>` : ''}
+        ${localRecommendations.length ? `<div class="stack">${recipeCards(localRecommendations)}</div>` : ''}
         ${recipeDiscoveryMarkup(localRecommendations)}`;
       }
       if (state.screen === 'S12') return `
@@ -965,7 +1410,7 @@
           <span class="muted small">想改动这道料理？</span>
           <button class="detail-branch-link" type="button" data-action="enter-remix">进入创新版本 <span aria-hidden="true">→</span></button>
         </div>
-        <p class="muted small detail-swipe-hint">左划返回推荐</p>`;
+        <p class="muted small detail-swipe-hint">左边缘右滑返回推荐</p>`;
       if (state.screen === 'S20') {
         const step = recipe.steps[state.cookStep];
         return `
@@ -988,13 +1433,17 @@
 
     function actionButtons() {
       if (state.screen === 'S00') return `<button class="primary" type="button" data-action="start-eat-flow">开始用手边食材做饭</button>`;
-      if (state.screen === 'S10') return `<button class="ghost" type="button" data-action="back">返回首页</button><button class="primary" type="button" data-action="goto-direction">下一步：选方向</button>`;
-      if (state.screen === 'S15') return `<button class="ghost" type="button" data-action="back">返回</button><button class="primary" type="button" data-action="goto-recommendations" ${state.direction ? '' : 'disabled'}>查看推荐</button>`;
+      if (state.screen === 'S10') {
+        const hasIngredients = state.ingredients.length > 0;
+        return `<button class="ghost" type="button" data-action="back">返回首页</button><button class="primary" type="button" data-action="goto-direction" ${hasIngredients ? '' : 'disabled'}>${hasIngredients ? '下一步：选方向' : '先添加食材'}</button>`;
+      }
+      if (state.screen === 'S15') return `<button class="ghost" type="button" data-action="back">返回</button>`;
       if (state.screen === 'S11') return '';
       if (state.screen === 'S12') {
         const recipe = selectedRecipe();
         const needsConfirmation = isExternalRecipe(recipe) && !state.externalRecipeConfirmed && !state.cookingStarted;
-        return `<button class="primary detail-primary-action" type="button" data-action="${needsConfirmation ? 'confirm-discovered-recipe' : 'start-cook'}">${needsConfirmation ? '确认方案并开始做饭' : (state.cookingStarted ? '回到烹饪进度' : '开始做饭')}</button>`;
+        const confirmationLabel = isSavedRecipe(recipe) ? '确认方案并开始做饭' : '确认并保存，开始做饭';
+        return `<button class="primary detail-primary-action" type="button" data-action="${needsConfirmation ? 'confirm-discovered-recipe' : 'start-cook'}">${needsConfirmation ? confirmationLabel : (state.cookingStarted ? '回到烹饪进度' : '开始做饭')}</button>`;
       }
       if (state.screen === 'S20') {
         const recipe = selectedRecipe();
@@ -1006,17 +1455,23 @@
 
     function appHeader() {
       if (state.screen === 'S00') return '';
-      return `<header class="app-header"><div class="spread"><strong>Food-Cook</strong><span class="small muted">线性向导 · ${intentLabel()}</span></div><div class="progress">${progress()}</div></header>`;
+      return `<header class="app-header"><div class="spread"><strong>Food-Cook</strong><div class="header-side"><a class="header-profile-link" href="../profile/index.html">个人</a><span class="small muted">线性向导 · ${intentLabel()}</span></div></div><div class="progress">${progress()}</div></header>`;
+    }
+
+    function bottomNavMarkup(active = 'home') {
+      const item = (key, href, label, icon) => `<a class="bottom-nav-link ${active === key ? 'active' : ''}" href="${href}"${active === key ? ' aria-current="page"' : ''}><span class="bottom-nav-icon" aria-hidden="true">${icon}</span><span>${label}</span></a>`;
+      return `<nav class="bottom-nav" aria-label="主导航">${item('home', './index.html', '首页', '<svg viewBox="0 0 24 24"><path d="m3.5 10.8 8.5-7 8.5 7"></path><path d="M5.5 9.8v9.7h13V9.8"></path><path d="M9.5 19.5v-5.8h5v5.8"></path></svg>')}${item('records', '../records/index.html', '记录', '<svg viewBox="0 0 24 24"><path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v12A1.5 1.5 0 0 1 18 19.5H6A1.5 1.5 0 0 1 4.5 18V6A1.5 1.5 0 0 1 6 4.5Z"></path><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"></path></svg>')}${item('profile', '../profile/index.html', '个人', '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M5.5 20c.5-3.4 2.7-5.2 6.5-5.2s6 1.8 6.5 5.2"></path></svg>')}</nav>`;
     }
 
     function render() {
       const recipe = selectedRecipe();
       root.innerHTML = `
-        <section class="app-frame has-flow-drawer ${state.screen === 'S00' ? 'home-mode' : ''}">
+          <section class="app-frame has-flow-drawer ${state.screen === 'S00' ? 'home-mode' : ''} ${state.screen === 'S10' ? 'ingredient-guide-host' : ''}" data-motion-screen="${state.screen}">
           ${state.screen === 'S00' ? '' : flowDrawer(recipe)}
           ${appHeader()}
           <div class="content ${state.screen === 'S12' ? 'detail-swipe-surface' : ''}"><div class="content-main">${screenContent()}</div><div class="actions ${state.screen === 'S12' ? 'detail-actions' : ''}">${actionButtons()}</div></div>
-        </section>`;
+          ${state.screen === 'S10' ? ingredientTutorialDrawer() : ''}
+        </section>${state.screen === 'S00' ? bottomNavMarkup('home') : ''}`;
       stateOutput.textContent = JSON.stringify({
         prototypeStructure: 'linear_wizard',
         ...state,
@@ -1028,7 +1483,7 @@
      function handleVoiceInput(targetId) {
        const target = document.getElementById(targetId);
        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-       if (!target || !Recognition) { window.alert('当前浏览器不支持语音输入，请直接输入文字。'); return; }
+       if (!target || !Recognition) { window.FoodCookMotion?.notify?.('当前设备暂不支持语音输入，可直接输入文字。'); return; }
       const recognition = new Recognition();
       recognition.lang = 'zh-CN';
       recognition.interimResults = false;
@@ -1048,14 +1503,17 @@
      }
      function photoVisionErrorMessage(error) {
        const messages = {
-         VISION_ENDPOINT_MISSING: '尚未配置视觉识别服务',
-         DEEPSEEK_API_KEY_MISSING: '视觉识别服务尚未配置',
-         FETCH_UNAVAILABLE: '当前浏览器不支持视觉请求',
-         VISION_TIMEOUT: '视觉识别超时',
-         VISION_HTTP_ERROR: '视觉识别服务暂时不可用',
-         DEEPSEEK_UPSTREAM_ERROR: '视觉识别服务暂时不可用',
-         DEEPSEEK_UPSTREAM_UNAVAILABLE: '暂时无法连接视觉识别服务',
-         DEEPSEEK_RESPONSE_INVALID: '视觉识别结果无法读取',
+         VISION_ENDPOINT_MISSING: '图片识别还没设置，可以直接输入食材。',
+         DEEPSEEK_API_KEY_MISSING: '图片识别还没准备好，可以直接输入食材。',
+         DEEPSEEK_API_KEY_INVALID: '访问密钥无效，请在个人页检查后重试。',
+         FETCH_UNAVAILABLE: '当前设备暂时无法完成图片识别，可以直接输入食材。',
+         VISION_TIMEOUT: '图片识别等待时间有点长，可以直接输入食材。',
+         VISION_HTTP_ERROR: '图片识别暂时不可用，可以直接输入食材。',
+         DEEPSEEK_UPSTREAM_ERROR: '图片识别暂时不可用，可以直接输入食材。',
+         DEEPSEEK_UPSTREAM_UNAVAILABLE: '暂时无法完成图片识别，请稍后再试。',
+         DEEPSEEK_RESPONSE_INVALID: '这次图片识别结果无法读取，请再试一次。',
+         AI_NETWORK_BLOCKED: '当前环境暂时无法直连 AI，可以直接输入食材；安卓安装包会使用原生网络通道。',
+         AI_UPSTREAM_ERROR: '图片识别暂时不可用，可以直接输入食材。',
          VISION_NO_CANDIDATES: '没有识别到可确认的食材',
          IMAGE_FILE_REQUIRED: '请选择图片文件',
          IMAGE_TOO_LARGE: '图片不能超过 32MB',
@@ -1084,7 +1542,9 @@
          return;
        }
        try {
-         const result = await window.FoodCookVision.recognize(file, { endpoint: config.endpoint });
+         const result = config.provider === 'deepseek' && window.FoodCookAIDirect?.recognize
+           ? await window.FoodCookAIDirect.recognize(file, { endpoint: config.endpoint, headers: config.headers, locale: 'zh-CN', timeoutMs: 45000 })
+           : await window.FoodCookVision.recognize(file, { endpoint: config.endpoint, headers: config.headers, timeoutMs: 45000 });
          if (requestId !== photoScanRequestId || !state.photoScan) return;
          state.photoScan = { ...state.photoScan, status: 'ready', candidates: result.candidates || [], mock: false, error: null };
          state.lastAction = 'ingredient_photo_recognized';
@@ -1094,7 +1554,7 @@
        }
      }
      function readIngredientPhoto(file) {
-       if (!file || !file.type.startsWith('image/')) { window.alert('请选择一张图片。'); return; }
+       if (!file || !file.type.startsWith('image/')) { window.FoodCookMotion?.notify?.('请选择一张图片。'); return; }
        const requestId = ++photoScanRequestId;
        const config = visionRuntimeConfig();
        state.photoScan = { name: file.name, preview: '', candidates: [], status: 'recognizing', mock: false, error: null };
@@ -1123,15 +1583,15 @@
        state.lastAction = 'photo_ingredients_added_all';
        render();
      }
-     async function discoverRecipes() {
-       if (state.recipeDiscovery?.status === 'searching') return;
-       const requestId = ++recipeDiscoveryRequestId;
-       const config = recipeDiscoveryRuntimeConfig();
-       state.selectedRecipeId = null;
-       state.externalRecipeConfirmed = false;
-       state.recipeDiscovery = { status: 'searching', recipes: [], error: null };
-       state.lastAction = 'recipe_discovery_started';
-       render();
+      async function discoverRecipes({ automatic = false } = {}) {
+        if (state.recipeDiscovery?.status === 'searching') return;
+        const requestId = ++recipeDiscoveryRequestId;
+        const config = recipeDiscoveryRuntimeConfig();
+        state.selectedRecipeId = null;
+        state.externalRecipeConfirmed = false;
+        state.recipeDiscovery = { status: 'searching', recipes: [], error: null };
+        state.lastAction = automatic ? 'recipe_discovery_started_automatically' : 'recipe_discovery_started';
+        render();
        if (!config.endpoint) {
          state.recipeDiscovery = { status: 'error', recipes: [], error: recipeDiscoveryErrorMessage({ code: 'RECIPE_DISCOVERY_FETCH_FAILED' }) };
          state.lastAction = 'recipe_discovery_failed:no_endpoint';
@@ -1141,35 +1601,45 @@
        const controller = new AbortController();
        const timeoutId = window.setTimeout(() => controller.abort(), 95000);
        try {
-         const response = await fetch(config.endpoint, {
-           method: 'POST',
-           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-           body: JSON.stringify({
+         const payload = config.provider === 'deepseek' && window.FoodCookAIDirect?.discoverRecipes
+           ? await window.FoodCookAIDirect.discoverRecipes({
+             endpoint: config.endpoint,
+             headers: config.headers,
              ingredients: state.ingredients,
              direction: state.direction || 'any',
-             locale: 'zh-CN'
-           }),
-           signal: controller.signal
-         });
-         let payload = null;
-         try { payload = await response.json(); } catch (error) { payload = null; }
-         if (!response.ok) {
-           const code = payload?.error || 'RECIPE_DISCOVERY_UPSTREAM_ERROR';
-           throw Object.assign(new Error(payload?.message || code), { code });
-         }
-         if (!Array.isArray(payload?.recipes) || !payload.recipes.length) {
-           throw Object.assign(new Error('RECIPE_DISCOVERY_NO_RESULTS'), { code: 'RECIPE_DISCOVERY_NO_RESULTS' });
-         }
+             locale: 'zh-CN',
+             signal: controller.signal
+           })
+           : await (async () => {
+             const response = await fetch(config.endpoint, {
+               method: 'POST',
+               headers: { ...config.headers, 'Content-Type': 'application/json', 'Accept': 'application/json' },
+               body: JSON.stringify({
+                 ingredients: state.ingredients,
+                 direction: state.direction || 'any',
+                 locale: 'zh-CN'
+               }),
+               signal: controller.signal
+             });
+             return readRecipeDiscoveryPayload(response);
+           })();
          if (requestId !== recipeDiscoveryRequestId) return;
-         state.recipeDiscovery = {
+        state.recipeDiscovery = {
            status: 'ready',
            recipes: payload.recipes,
            error: null,
            source: payload.source || 'web_search',
            model: payload.model || null,
-           query: payload.query || null
+           query: payload.query || null,
+           savedCount: 0,
+           historyId: null
          };
-         state.lastAction = 'recipe_discovery_completed';
+         const saved = saveDiscoveredDrafts(payload.recipes, { render: false, recordHistory: true });
+         state.recipeDiscovery.savedCount = saved.savedCount;
+         state.recipeDiscovery.historyId = saved.historyId;
+         state.lastAction = saved.savedCount
+           ? 'recipe_discovery_completed_and_saved'
+           : 'recipe_discovery_completed_save_failed';
          render();
        } catch (error) {
          if (requestId !== recipeDiscoveryRequestId) return;
@@ -1181,38 +1651,120 @@
          window.clearTimeout(timeoutId);
        }
      }
-    function saveDiscoveredDraft(recipe) {
-      if (!isExternalRecipe(recipe)) return;
-      const current = Array.isArray(state.savedRecipeDrafts) ? state.savedRecipeDrafts : [];
-      const saved = dataContract.normalizeExternalRecipeDraft({
-        ...recipe,
-        savedAt: new Date().toISOString(),
-        discoveryModel: state.recipeDiscovery?.model || null,
-        discoverySource: state.recipeDiscovery?.source || 'web_search',
-        query: state.recipeDiscovery?.query || {
-          ingredients: [...state.ingredients],
-          direction: state.direction || 'any',
-          locale: 'zh-CN'
-        }
-      });
-       const next = [saved, ...current.filter(item => item.id !== recipe.id)].slice(0, 100);
+     function recipeDiscoveryQuery() {
+       return state.recipeDiscovery?.query || {
+         ingredients: [...state.ingredients],
+         direction: state.direction || 'any',
+         locale: 'zh-CN'
+       };
+     }
+
+     function normalizeDraftForSave(recipe, savedAt = new Date().toISOString()) {
+       if (!isExternalRecipe(recipe)) return null;
+       return dataContract.normalizeExternalRecipeDraft({
+         ...recipe,
+         savedAt,
+         discoveryModel: state.recipeDiscovery?.model || null,
+         discoverySource: state.recipeDiscovery?.source || 'web_search',
+         query: recipeDiscoveryQuery()
+       });
+     }
+
+     function readRecipeDiscoveryHistory() {
+       try {
+         const parsed = JSON.parse(localStorage.getItem(RECIPE_DISCOVERY_HISTORY_KEY) || '[]');
+         const entries = Array.isArray(parsed) ? parsed : parsed?.records;
+         return Array.isArray(entries)
+           ? entries.filter(item => item?.id && Array.isArray(item.recipes)).slice(0, MAX_RECIPE_DISCOVERY_HISTORY)
+           : [];
+       } catch (error) {
+         return [];
+       }
+     }
+
+     function appendRecipeDiscoveryHistory(recipes) {
+       const summaries = (recipes || []).filter(isExternalRecipe).map(recipe => ({
+         id: recipe.id,
+         name: recipe.name,
+         direction: recipe.direction,
+         time: recipe.time,
+         coreIngredients: Array.isArray(recipe.coreIngredients) ? recipe.coreIngredients.slice(0, 12) : [],
+         missingIngredients: Array.isArray(recipe.missingIngredients) ? recipe.missingIngredients.slice(0, 12) : [],
+         sourceCount: Array.isArray(recipe.sources) ? recipe.sources.length : 0
+       }));
+       if (!summaries.length) return null;
+       const timestamp = new Date().toISOString();
+       const historyEntry = {
+         id: `search-${Date.now()}-${++recipeDiscoveryHistorySequence}`,
+         searchedAt: timestamp,
+         query: recipeDiscoveryQuery(),
+         source: state.recipeDiscovery?.source || 'web_search',
+         model: state.recipeDiscovery?.model || null,
+         recipes: summaries
+       };
+       try {
+         const next = [historyEntry, ...readRecipeDiscoveryHistory()].slice(0, MAX_RECIPE_DISCOVERY_HISTORY);
+         localStorage.setItem(RECIPE_DISCOVERY_HISTORY_KEY, JSON.stringify(next));
+         return historyEntry.id;
+       } catch (error) {
+         return null;
+       }
+     }
+
+     function saveDiscoveredDrafts(recipes, options = {}) {
+       const savedAt = new Date().toISOString();
+       const incoming = (recipes || []).map(recipe => normalizeDraftForSave(recipe, savedAt)).filter(Boolean);
+       if (!incoming.length) return { saved: [], savedCount: 0, historyId: null };
+       const current = Array.isArray(state.savedRecipeDrafts) ? state.savedRecipeDrafts : [];
+       const incomingIds = new Set(incoming.map(recipe => recipe.id));
+       const next = [...incoming, ...current.filter(item => !incomingIds.has(item.id))].slice(0, MAX_RECIPE_DRAFTS);
        try {
          localStorage.setItem(RECIPE_DRAFT_STORAGE_KEY, JSON.stringify(next));
        } catch (error) {
          state.lastAction = 'recipe_draft_save_failed';
-         render();
-         return;
+         if (options.render !== false) render();
+         return { saved: [], savedCount: 0, historyId: null };
        }
        state.savedRecipeDrafts = next;
+       const historyId = options.recordHistory === false ? null : appendRecipeDiscoveryHistory(incoming);
        state.lastAction = 'recipe_draft_saved';
-       render();
+       if (options.render !== false) render();
+       return { saved: incoming, savedCount: incoming.length, historyId };
      }
 
-    function setScreen(screen, action) {
+     function saveDiscoveredDraft(recipe, options = {}) {
+       return saveDiscoveredDrafts([recipe], { ...options, recordHistory: false }).saved[0] || null;
+     }
+
+     function scheduleAutomaticRecipeDiscovery() {
+       if (state.screen !== 'S11' || state.recipeDiscovery?.status !== 'idle' || recommendations().length) return;
+       window.setTimeout(() => {
+         if (state.screen === 'S11' && state.recipeDiscovery?.status === 'idle' && !recommendations().length) {
+           discoverRecipes({ automatic: true });
+         }
+       }, 0);
+     }
+
+     function setScreen(screen, action) {
       state.screen = screen;
       state.flowDrawerOpen = false;
+      state.ingredientGuideOpen = false;
       state.lastAction = action;
-      render();
+       render();
+       scheduleAutomaticRecipeDiscovery();
+     }
+    function goToRecommendations() {
+      recipeDiscoveryRequestId += 1;
+      state.downstreamInvalidatedBy = null;
+      state.replanWarning = null;
+      const firstRecommendation = recommendations()[0];
+      state.selectedRecipeId = firstRecommendation?.id ?? null;
+      state.externalRecipeConfirmed = false;
+      state.recipeDiscovery = { status: 'idle', recipes: [], error: null };
+      state.cookStep = 0;
+      state.cookingStarted = false;
+      state.completed = false;
+      setScreen('S11', 'recommendations_recomputed');
     }
     function goBack() {
       if (state.screen === 'S20' && state.cookStep > 0) {
@@ -1225,32 +1777,61 @@
       const index = SCREENS.indexOf(state.screen);
       if (index > 0) setScreen(SCREENS[index - 1], 'back');
     }
+    window.FoodCookBackNavigation?.register(() => {
+      if (state.flowDrawerOpen) { setDrawer(false, 'system_back_closed_flow_drawer'); return true; }
+      if (state.ingredientGuideOpen) { setIngredientGuide(false, 'system_back_closed_ingredient_guide'); return true; }
+      if (SCREENS.indexOf(state.screen) > 0) { goBack(); return true; }
+      return false;
+    });
      function setDrawer(open, action) {
        state.flowDrawerOpen = open;
        state.lastAction = action;
        render();
      }
 
+    const DETAIL_SWIPE_EDGE_PX = 28;
+    const DETAIL_SWIPE_MIN_PX = 58;
+    function detailSwipeEdgeAtPoint(clientX, clientY) {
+      const frame = document.querySelector('.app-frame');
+      if (!frame) return null;
+      const rect = frame.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+      return clientX - rect.left <= DETAIL_SWIPE_EDGE_PX ? 'left' : null;
+    }
     document.addEventListener('pointerdown', event => {
-      if (state.screen !== 'S12' || state.flowDrawerOpen) return;
-      const surface = event.target.closest('.detail-swipe-surface');
-      if (!surface || event.target.closest('button, input, textarea, select, a, label')) return;
+      if (state.screen !== 'S12' || state.flowDrawerOpen || event.button !== 0) return;
+      if (event.target.closest?.('button, input, textarea, select, a, label')) return;
+      const edge = detailSwipeEdgeAtPoint(event.clientX, event.clientY);
+      if (!edge) return;
+      const captureTarget = event.target instanceof Element ? event.target : null;
+      captureTarget?.setPointerCapture?.(event.pointerId);
       detailSwipeGesture = {
         pointerId: event.pointerId,
         startX: event.clientX,
-        startY: event.clientY
+        startY: event.clientY,
+        edge,
+        moved: false
       };
     });
+    document.addEventListener('pointermove', event => {
+      if (!detailSwipeGesture || event.pointerId !== detailSwipeGesture.pointerId) return;
+      const deltaX = event.clientX - detailSwipeGesture.startX;
+      const deltaY = event.clientY - detailSwipeGesture.startY;
+      if (Math.abs(deltaX) >= 8 && Math.abs(deltaX) > Math.abs(deltaY)) {
+        detailSwipeGesture.moved = true;
+        event.preventDefault();
+      }
+    }, { capture: true, passive: false });
     document.addEventListener('pointerup', event => {
       if (!detailSwipeGesture || event.pointerId !== detailSwipeGesture.pointerId) return;
-      const { startX, startY } = detailSwipeGesture;
+      const gesture = detailSwipeGesture;
       detailSwipeGesture = null;
-      const deltaX = event.clientX - startX;
-      const deltaY = event.clientY - startY;
-      if (deltaX < -58 && Math.abs(deltaX) > Math.abs(deltaY) * 1.2) {
-        event.preventDefault();
-        goBack();
-      }
+      const deltaX = event.clientX - gesture.startX;
+      const deltaY = event.clientY - gesture.startY;
+      if (gesture.edge !== 'left' || deltaX < DETAIL_SWIPE_MIN_PX || Math.abs(deltaX) < Math.abs(deltaY) * 1.2) return;
+      event.preventDefault();
+      window.FoodCookMotion?.setDirection('previous');
+      goBack();
     });
     document.addEventListener('pointercancel', event => {
       if (detailSwipeGesture?.pointerId === event.pointerId) detailSwipeGesture = null;
@@ -1281,9 +1862,9 @@
       const translate = Math.max(drawerGesture.closedOffset, Math.min(0, base + delta));
       drawerGesture.drawer.style.transform = `translateY(${translate}px)`;
     });
-    document.addEventListener('pointerup', event => {
-      if (!drawerGesture || event.pointerId !== drawerGesture.pointerId) return;
-      const { startOpen, moved } = drawerGesture;
+     document.addEventListener('pointerup', event => {
+       if (!drawerGesture || event.pointerId !== drawerGesture.pointerId) return;
+       const { startOpen, moved } = drawerGesture;
       const drawer = drawerGesture.drawer;
       const wasTap = Math.abs(moved) <= 8;
       ignoreNextDrawerClick = !wasTap;
@@ -1293,11 +1874,173 @@
       else {
         // Keep the DOM in place for a tap so the browser can deliver click.
         drawer.style.transition = '';
-        drawer.style.transform = '';
-      }
-    });
+         drawer.style.transform = '';
+       }
+     });
 
-     document.addEventListener('change', event => {
+     function setIngredientGuide(open, action) {
+       state.ingredientGuideOpen = Boolean(open);
+       state.lastAction = action;
+       render();
+     }
+     function addTutorialIngredient(value, action = 'tutorial_ingredient_added') {
+       if (!addIngredientValue(value)) return false;
+       state.lastAction = `${action}:${value}`;
+       render();
+       return true;
+     }
+     function ingredientDropZoneAtPoint(clientX, clientY) {
+       const hit = document.elementFromPoint(clientX, clientY);
+       return hit?.closest?.('[data-ingredient-dropzone]') || null;
+     }
+     function clearTutorialIngredientDrag(gesture) {
+       gesture?.ghost?.remove?.();
+       gesture?.frame?.classList.remove('ingredient-guide-dragging');
+       document.querySelectorAll('.ingredient-confirm-zone.drag-over').forEach(zone => zone.classList.remove('drag-over'));
+     }
+
+     // The tutorial tray can be opened or dismissed with a short vertical drag.
+     document.addEventListener('pointerdown', event => {
+       const handle = event.target.closest?.('#ingredient-guide-handle');
+       if (!handle || (event.pointerType === 'mouse' && event.button !== 0)) return;
+       ignoreNextTutorialIngredientClick = false;
+       ignoreNextTutorialIngredientTarget = null;
+       const drawer = document.getElementById('ingredient-guide');
+       if (!drawer) return;
+       const height = drawer.getBoundingClientRect().height;
+       handle.setPointerCapture?.(event.pointerId);
+       drawer.style.transition = 'none';
+       ingredientGuideGesture = {
+         pointerId: event.pointerId,
+         startY: event.clientY,
+         startOpen: state.ingredientGuideOpen,
+         drawer,
+         closedOffset: -Math.max(0, height - 58),
+         moved: 0
+       };
+     });
+     document.addEventListener('pointermove', event => {
+       if (!ingredientGuideGesture || event.pointerId !== ingredientGuideGesture.pointerId) return;
+       const delta = event.clientY - ingredientGuideGesture.startY;
+       ingredientGuideGesture.moved = delta;
+       if (Math.abs(delta) > 6) event.preventDefault();
+       const base = ingredientGuideGesture.startOpen ? 0 : ingredientGuideGesture.closedOffset;
+       const translate = Math.max(ingredientGuideGesture.closedOffset, Math.min(0, base + delta));
+       ingredientGuideGesture.drawer.style.transform = `translateY(${translate}px)`;
+     }, { capture: true, passive: false });
+     document.addEventListener('pointerup', event => {
+       if (!ingredientGuideGesture || event.pointerId !== ingredientGuideGesture.pointerId) return;
+       const gesture = ingredientGuideGesture;
+       ingredientGuideGesture = null;
+       const wasTap = Math.abs(gesture.moved) <= 8;
+       ignoreNextIngredientGuideClick = !wasTap;
+       if (!wasTap && !gesture.startOpen && gesture.moved < -62) {
+         setIngredientGuide(true, 'ingredient_guide_pulled_open');
+       } else if (!wasTap && gesture.startOpen && gesture.moved > 62) {
+         setIngredientGuide(false, 'ingredient_guide_pushed_closed');
+       } else {
+         gesture.drawer.style.transition = '';
+         gesture.drawer.style.transform = '';
+       }
+     });
+     document.addEventListener('pointercancel', event => {
+       if (ingredientGuideGesture?.pointerId !== event.pointerId) return;
+       const gesture = ingredientGuideGesture;
+       ingredientGuideGesture = null;
+       gesture.drawer.style.transition = '';
+       gesture.drawer.style.transform = '';
+       ignoreNextIngredientGuideClick = false;
+     });
+
+     // Pointer events provide touch dragging on the phone; native drag events keep it usable with a mouse.
+     document.addEventListener('pointerdown', event => {
+       const tag = event.target.closest?.('[data-tutorial-ingredient]');
+       if (!tag || tag.disabled || (event.pointerType === 'mouse' && event.button !== 0)) return;
+       const frame = document.querySelector('.app-frame');
+       const ghost = document.createElement('span');
+       ghost.className = 'ingredient-drag-ghost';
+       ghost.textContent = tag.dataset.value || '';
+       ghost.style.left = `${event.clientX}px`;
+       ghost.style.top = `${event.clientY}px`;
+       ghost.style.opacity = '.0';
+       document.body.appendChild(ghost);
+       tag.setPointerCapture?.(event.pointerId);
+       tutorialIngredientGesture = { pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, value: tag.dataset.value || '', tag, frame, ghost, moved: false };
+     }, { capture: true });
+     document.addEventListener('pointermove', event => {
+       const gesture = tutorialIngredientGesture;
+       if (!gesture || event.pointerId !== gesture.pointerId) return;
+       const deltaX = event.clientX - gesture.startX;
+       const deltaY = event.clientY - gesture.startY;
+       if (!gesture.moved && Math.hypot(deltaX, deltaY) > 8) gesture.moved = true;
+       if (!gesture.moved) return;
+       event.preventDefault();
+       gesture.frame?.classList.add('ingredient-guide-dragging');
+       gesture.ghost.style.opacity = '1';
+       gesture.ghost.style.left = `${event.clientX}px`;
+       gesture.ghost.style.top = `${event.clientY}px`;
+       const zone = ingredientDropZoneAtPoint(event.clientX, event.clientY);
+       document.querySelectorAll('.ingredient-confirm-zone.drag-over').forEach(item => item.classList.toggle('drag-over', item === zone));
+     }, { capture: true, passive: false });
+     document.addEventListener('pointerup', event => {
+       const gesture = tutorialIngredientGesture;
+       if (!gesture || event.pointerId !== gesture.pointerId) return;
+       tutorialIngredientGesture = null;
+       const zone = gesture.moved ? ingredientDropZoneAtPoint(event.clientX, event.clientY) : null;
+       const moved = gesture.moved;
+       clearTutorialIngredientDrag(gesture);
+       ignoreNextTutorialIngredientClick = moved;
+       ignoreNextTutorialIngredientTarget = moved ? gesture.tag : null;
+       if (moved) {
+         const target = gesture.tag;
+         window.setTimeout(() => {
+           if (ignoreNextTutorialIngredientTarget === target) {
+             ignoreNextTutorialIngredientClick = false;
+             ignoreNextTutorialIngredientTarget = null;
+           }
+         }, 600);
+       }
+       if (zone) addTutorialIngredient(gesture.value, 'tutorial_ingredient_dropped');
+     });
+     document.addEventListener('pointercancel', event => {
+       if (tutorialIngredientGesture?.pointerId !== event.pointerId) return;
+       clearTutorialIngredientDrag(tutorialIngredientGesture);
+       tutorialIngredientGesture = null;
+       ignoreNextTutorialIngredientClick = false;
+       ignoreNextTutorialIngredientTarget = null;
+     });
+     document.addEventListener('dragstart', event => {
+       const tag = event.target.closest?.('[data-tutorial-ingredient]');
+       if (!tag || tag.disabled) return;
+       event.dataTransfer?.setData('text/plain', tag.dataset.value || '');
+       if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copy';
+       document.querySelector('.app-frame')?.classList.add('ingredient-guide-dragging');
+     });
+     document.addEventListener('dragover', event => {
+       const zone = event.target.closest?.('[data-ingredient-dropzone]');
+       if (!zone) return;
+       event.preventDefault();
+       zone.classList.add('drag-over');
+       if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+     });
+     document.addEventListener('dragleave', event => {
+       const zone = event.target.closest?.('[data-ingredient-dropzone]');
+       if (zone && !zone.contains(event.relatedTarget)) zone.classList.remove('drag-over');
+     });
+     document.addEventListener('drop', event => {
+       const zone = event.target.closest?.('[data-ingredient-dropzone]');
+       if (!zone) return;
+       event.preventDefault();
+       const value = event.dataTransfer?.getData('text/plain');
+       document.querySelectorAll('.ingredient-confirm-zone.drag-over').forEach(item => item.classList.remove('drag-over'));
+       if (value) addTutorialIngredient(value, 'tutorial_ingredient_dropped');
+     });
+     document.addEventListener('dragend', () => {
+       document.querySelector('.app-frame')?.classList.remove('ingredient-guide-dragging');
+       document.querySelectorAll('.ingredient-confirm-zone.drag-over').forEach(zone => zone.classList.remove('drag-over'));
+     });
+
+      document.addEventListener('change', event => {
        const input = event.target;
        if (!input?.matches?.('[data-ingredient-photo]')) return;
        const file = input.files?.[0];
@@ -1309,11 +2052,16 @@
       const button = event.target.closest('[data-action]');
       if (!button) return;
       const action = button.dataset.action;
-      if (action === 'toggle-flow-drawer') {
-        if (ignoreNextDrawerClick) { ignoreNextDrawerClick = false; return; }
-        setDrawer(!state.flowDrawerOpen, state.flowDrawerOpen ? 'flow_drawer_clicked_closed' : 'flow_drawer_clicked_open');
-      }
-      if (action === 'close-flow-drawer') setDrawer(false, 'flow_drawer_backdrop_closed');
+       if (action === 'toggle-flow-drawer') {
+         if (ignoreNextDrawerClick) { ignoreNextDrawerClick = false; return; }
+         setDrawer(!state.flowDrawerOpen, state.flowDrawerOpen ? 'flow_drawer_clicked_closed' : 'flow_drawer_clicked_open');
+       }
+       if (action === 'close-flow-drawer') setDrawer(false, 'flow_drawer_backdrop_closed');
+       if (action === 'toggle-ingredient-guide') {
+         if (ignoreNextIngredientGuideClick) { ignoreNextIngredientGuideClick = false; return; }
+         setIngredientGuide(!state.ingredientGuideOpen, state.ingredientGuideOpen ? 'ingredient_guide_clicked_closed' : 'ingredient_guide_clicked_open');
+       }
+       if (action === 'close-ingredient-guide') setIngredientGuide(false, 'ingredient_guide_backdrop_closed');
       if (action === 'return-to-stage') {
         const target = button.dataset.screen;
         const targetIndex = SCREENS.indexOf(target);
@@ -1324,10 +2072,20 @@
         state.intent = 'eat';
         setScreen('S10', 'eat_intent_selected');
       }
-       if (action === 'add-ingredient') {
-         const input = document.getElementById('ingredient-input');
-         const value = input?.value.trim();
-         if (addIngredientValue(value)) render();
+        if (action === 'add-ingredient') {
+          const input = document.getElementById('ingredient-input');
+          const value = input?.value.trim();
+          if (addIngredientValue(value)) render();
+        }
+       if (action === 'tutorial-add-ingredient') {
+         if (ignoreNextTutorialIngredientClick && button === ignoreNextTutorialIngredientTarget) {
+           ignoreNextTutorialIngredientClick = false;
+           ignoreNextTutorialIngredientTarget = null;
+           return;
+         }
+         ignoreNextTutorialIngredientClick = false;
+         ignoreNextTutorialIngredientTarget = null;
+         addTutorialIngredient(button.dataset.value);
        }
        if (action === 'pick-ingredient-photo') document.getElementById('ingredient-photo')?.click();
        if (action === 'add-photo-ingredient') addPhotoIngredient(button.dataset.value);
@@ -1343,7 +2101,14 @@
           render();
         }
       }
-      if (action === 'goto-direction') setScreen('S15', 'ingredients_confirmed');
+       if (action === 'goto-direction') {
+         if (!state.ingredients.length) {
+           state.lastAction = 'ingredients_required';
+           setIngredientGuide(true, 'ingredients_required');
+           return;
+         }
+         setScreen('S15', 'ingredients_confirmed');
+       }
       if (action === 'choose-direction') {
         const nextDirection = button.dataset.direction;
         if (nextDirection !== state.direction) {
@@ -1351,22 +2116,10 @@
           invalidateDownstream(changedExistingDirection ? 'direction_changed' : null);
           state.direction = nextDirection;
           state.lastAction = 'direction_selected';
-          render();
         }
+        goToRecommendations();
       }
-      if (action === 'goto-recommendations') {
-        recipeDiscoveryRequestId += 1;
-        state.downstreamInvalidatedBy = null;
-        state.replanWarning = null;
-        const firstRecommendation = recommendations()[0];
-        state.selectedRecipeId = firstRecommendation?.id ?? null;
-        state.externalRecipeConfirmed = false;
-        state.recipeDiscovery = { status: 'idle', recipes: [], error: null };
-        state.cookStep = 0;
-        state.cookingStarted = false;
-        state.completed = false;
-        setScreen('S11', 'recommendations_recomputed');
-      }
+      if (action === 'goto-recommendations') goToRecommendations();
       if (action === 'discover-recipes') discoverRecipes();
       if (action === 'select-recipe') {
         const nextRecipe = button.dataset.recipe;
@@ -1386,11 +2139,16 @@
       if (action === 'confirm-discovered-recipe') {
         const recipe = selectedRecipe();
         if (recipe && isExternalRecipe(recipe)) {
+          if (!isSavedRecipe(recipe) && !saveDiscoveredDraft(recipe, { render: false })) {
+            state.lastAction = 'recipe_draft_save_failed';
+            render();
+            return;
+          }
           state.externalRecipeConfirmed = true;
           state.cookStep = 0;
           state.cookingStarted = true;
           state.completed = false;
-          state.lastAction = 'external_recipe_confirmed';
+          state.lastAction = 'external_recipe_saved_and_confirmed';
           openSharedCooking(recipe);
         }
       }
@@ -1433,6 +2191,7 @@
     });
 
     render();
+    scheduleAutomaticRecipeDiscovery();
   </script>
 </body>
 </html>

@@ -1,0 +1,33 @@
+{
+  "name": "food-cook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Food-Cook local-first cooking workflow prototype",
+  "scripts": {
+    "mobile:check": "node tools/check_mobile_assets.mjs && node tools/test_ai_config.mjs && node tools/test_ai_direct.mjs && node tools/test_recipe_response_parser.mjs && node tools/test_back_navigation.mjs && node tools/test_local_store.mjs",
+    "mobile:add": "npx cap add android",
+    "mobile:sync": "npx cap sync android",
+    "mobile:doctor": "npx cap doctor",
+    "mobile:open": "npx cap open android",
+    "mobile:build:debug": "npx cap sync android && powershell -NoProfile -ExecutionPolicy Bypass -File tools/build_android_debug.ps1",
+    "mobile:check:apk": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/check_android_apk.ps1",
+    "mobile:run:emulator": "powershell -NoProfile -ExecutionPolicy Bypass -File tools/run_android_emulator.ps1",
+    "ios:sync": "npx cap sync ios",
+    "ios:open": "npx cap open ios",
+    "ios:check": "node tools/check_ios_project.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.1",
+    "@capacitor/core": "8.5.1",
+    "@capacitor/ios": "^8.5.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.1"
+  },
+  "overrides": {
+    "uuid": "^11.1.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

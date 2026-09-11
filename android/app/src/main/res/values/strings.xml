@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Food-Cook</string>
+    <string name="title_activity_main">Food-Cook</string>
+    <string name="package_name">com.foodcook.app</string>
+    <string name="custom_url_scheme">com.foodcook.app</string>
+</resources>

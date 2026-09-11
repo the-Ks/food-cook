@@ -1,0 +1,13 @@
+{
+  "appId": "com.foodcook.app",
+  "appName": "Food-Cook",
+  "webDir": "prototypes",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}
